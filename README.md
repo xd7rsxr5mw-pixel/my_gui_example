@@ -24,7 +24,7 @@ See [Git integration and release workflow](docs/GIT_INTEGRATION.md) for initial 
 | Folder | What belongs here |
 | --- | --- |
 | `gui_engine/` | Submodule of the independent engine repository: reusable rendering, interaction, persistence, public API, and engine tests. |
-| `gui_src/showcase.cpp` | Application composition and callbacks. Add workflows, panels, elements, and Explorer entries here. |
+| `gui_src/showcase.cpp` | Application composition and callbacks. Add main windows, subwindows, controls, and Explorer entries here. |
 | `gui_src/styling/` | Colors, dimensions, fonts, and interaction timing in four JSON files. |
 | `backend/` | Ordinary C++ calculations, without Qt dependencies. |
 | `gui_testing/` | Example-specific backend checks and actual showcase startup tests. |
@@ -85,11 +85,13 @@ These commands require the engine's `main` branch on GitHub. The parent records 
 auto a = app.state("a", 2.0);
 auto b = app.state("b", 3.0);
 auto result = app.state("result", 0.0);
-auto panel = app.workflow("calculator", "Calculator").panel("inputs", "INPUTS");
-panel.numberInput("a", "First number", a);
-panel.numberInput("b", "Second number", b);
-panel.button("add", "Add", [=] { result.set(backend.add(a.get(), b.get())); });
-panel.readout("sum", "Sum", result);
+auto workflowNavigator = app.workflowNavigator();
+auto mainWindow = workflowNavigator.mainWindow("calculator", "Calculator");
+auto subWindow = mainWindow.subWindow("inputs", "INPUTS");
+subWindow.numberInput("a", "First number", a);
+subWindow.numberInput("b", "Second number", b);
+subWindow.button("add", "Add", [=] { result.set(backend.add(a.get(), b.get())); });
+subWindow.readout("sum", "Sum", result);
 ```
 
 Application code needs `mygui/gui.hpp`, not QObject subclasses or QML. A GUI change shared by projects belongs in the engine; titles, content, callbacks, and visual tokens belong in the consuming project.

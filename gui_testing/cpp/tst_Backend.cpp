@@ -10,11 +10,8 @@ private slots:
     const showcase::Calculator calculator;
     QCOMPARE(calculator.add(2, 3), 5.0);
     QCOMPARE(calculator.add(-2.5, 0.5), -2.0);
-    QVERIFY_EXCEPTION_THROWN(
-        calculator.add(std::numeric_limits<double>::infinity(), 1),
-        std::invalid_argument);
-    QVERIFY_EXCEPTION_THROWN(calculator.add(std::numeric_limits<double>::max(),
-                                            std::numeric_limits<double>::max()),
+    QVERIFY_EXCEPTION_THROWN(calculator.add(std::numeric_limits<double>::infinity(), 1), std::invalid_argument);
+    QVERIFY_EXCEPTION_THROWN(calculator.add(std::numeric_limits<double>::max(), std::numeric_limits<double>::max()),
                              std::overflow_error);
   }
   void reproducibleSignalAndWorkerCalculation() {
@@ -28,8 +25,7 @@ private slots:
     std::stop_source stopped;
     stopped.request_stop();
     QCOMPARE(calculator.meanSquare(stopped.get_token()), 0.0);
-    QVERIFY_EXCEPTION_THROWN(calculator.meanSquare({}, 0),
-                             std::invalid_argument);
+    QVERIFY_EXCEPTION_THROWN(calculator.meanSquare({}, 0), std::invalid_argument);
   }
 };
 QTEST_APPLESS_MAIN(BackendTest)
