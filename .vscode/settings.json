@@ -1,0 +1,16 @@
+{
+    "cmake.useCMakePresets": "always",
+    "cmake.configureOnOpen": true,
+    "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+    "qt-qml.qmlls.customExePath": "C:/msys64/ucrt64/bin/qmlls.exe",
+    "qt-qml.qmlls.customArgs": [
+        "--no-cmake-calls",
+        "-b.generated/cmake/windows-release/gui_engine",
+        "-IC:/msys64/ucrt64/share/qt6/qml",
+        "-I.generated/cmake/windows-release/gui_engine",
+        "-I.generated/cmake/windows-debug/gui_engine",
+        "-Igui_testing/.artifacts/cmake/windows/gui_engine",
+        "-Igui_testing/.artifacts/cmake/windows/gui_engine/gui_testing"
+    ],
+    "qt-qml.qmlls.useNoCMakeCalls": true
+}

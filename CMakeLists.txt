@@ -11,19 +11,37 @@ option(MYGUI_ENGINE_BUILD_TESTS "Build the reusable engine's tests" OFF)
 find_package(Qt6 6.9 REQUIRED COMPONENTS Qml Quick QuickControls2)
 qt_standard_project_setup(REQUIRES 6.9)
 
-if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/gui_engine/CMakeLists.txt")
+set(MYGUI_ENGINE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/gui_engine" CACHE PATH
+    "Local MyGui engine checkout to build in this configuration")
+if(NOT EXISTS "${MYGUI_ENGINE_SOURCE_DIR}/CMakeLists.txt")
     message(FATAL_ERROR "The engine submodule is missing. Run: git submodule update --init --recursive")
 endif()
 if(MYGUI_EXAMPLE_BUILD_TESTS OR MYGUI_ENGINE_BUILD_TESTS)
     enable_testing()
 endif()
-add_subdirectory(gui_engine)
+add_subdirectory("${MYGUI_ENGINE_SOURCE_DIR}" gui_engine)
 if(MYGUI_EXAMPLE_BUILD_APP OR MYGUI_EXAMPLE_BUILD_TESTS)
     add_subdirectory(backend)
-endif()
-if(MYGUI_EXAMPLE_BUILD_APP)
     add_subdirectory(gui_src)
 endif()
 if(MYGUI_EXAMPLE_BUILD_TESTS)
     add_subdirectory(gui_testing)
+endif()
+
+# clangd needs a stable path across presets. Test files require their own Qt
+# include paths and generated MOC files, even when the editor uses Release.
+if(CMAKE_EXPORT_COMPILE_COMMANDS AND CMAKE_GENERATOR MATCHES "Ninja|Makefiles")
+    if(MYGUI_EXAMPLE_BUILD_TESTS)
+        set(editor_dir "${PROJECT_SOURCE_DIR}/gui_testing/.artifacts")
+    else()
+        set(editor_dir "${PROJECT_SOURCE_DIR}/.generated")
+    endif()
+    add_custom_target(showcase_editor_commands ALL
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${editor_dir}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            "${CMAKE_BINARY_DIR}/compile_commands.json" "${editor_dir}/compile_commands.json"
+        VERBATIM)
+    if(TARGET showcase_bindings)
+        add_dependencies(showcase_bindings showcase_editor_commands)
+    endif()
 endif()

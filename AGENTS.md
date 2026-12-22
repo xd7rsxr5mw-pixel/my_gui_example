@@ -1,18 +1,17 @@
 # my_gui_example development notes
 
-- This is the application showcase for the independent Qt 6.9+ / C++23 MyGui engine on Windows and Linux.
-- The repository and local checkout are named `my_gui_example`.
-- Work only inside this project. The sibling Tindeq_UI project is a read-only reference.
-- `gui_engine` is a Git submodule with its own history, instructions, and remote. It owns reusable rendering, input behavior, models, persistence, Qt adapters, the public C++ facade, and generic engine tests.
-- `gui_src` composes the showcase using the public API. Its styling files own all visual values.
-- `backend` contains plain C++ calculations without Qt dependencies.
-- Root `gui_testing` owns example-specific backend/startup tests and their artifacts. Generic engine tests and neutral fixtures belong in `gui_engine/gui_testing`.
-- Keep normal runnable application output under `build`; CMake work/debug artifacts belong under `.generated`.
-- Do not put test executables, logs, screenshots, or debug symbols in `build`.
-- Keep all application data namespaced to its application ID; tests use isolated data roots.
-- Use apply_patch for manual edits. Never edit generated/copied QML.
-- The parent repository records an exact engine commit. Do not upgrade or fetch the engine as part of a normal configure/build.
-- Create a named engine branch before editing a detached submodule checkout. Commit shared changes in the engine repository, then commit the tested engine pointer in this repository.
-- Use `main` with short-lived `feature/*` and `fix/*` branches. Preserve source API and existing style-file compatibility for engine patch/minor releases.
-- Keep remotes configured but do not push or publish unless the user authorizes it. When publication is authorized, publish the engine commit before a parent commit that references it.
-- See `docs/GIT_INTEGRATION.md` for the repository, release, update, and future Tindeq migration workflow.
+This is the four-workflow Windows and Linux showcase for [my_gui_engine 1.1.0](gui_engine/CHANGELOG.md). Use C++23 and Qt 6.9+. Work in the example project. The sibling Tindeq UI project is a read-only reference.
+
+## Responsibilities
+
+- [showcase.cpp](gui_src/showcase.cpp) declares the workspace, workflows and dialog. Keep one function per page and one command per element. Use each handle's `.opt`, `.bind` and `.skills`. Let the engine generate control IDs. Keep workflow routes, layout keys and record identities stable.
+- [Bindings](gui_src/bindings/) own the connection between application state, models and callbacks. Capture handles by value and read their current values when an action runs. Keep calculations in the Qt-free [backend](backend/).
+- [Styling](gui_src/styling/) supplies the four JSON files. Keep production QML, rendering, reusable behavior and generic tests inside the independent [engine](gui_engine/AGENTS.md).
+- Preserve the `my_gui.showcase` application ID and existing storage keys. Use isolated data roots for automated runs.
+
+## Edit and verify
+
+- Inspect the public headers first and use `apply_patch` on source files. Leave generated QML and deployed copies alone.
+- Keep the engine checkout and pin unchanged during ordinary example work. Never fetch dependencies during configure or build. For an explicit engine update, follow [the integration guide](docs/GIT_INTEGRATION.md).
+- Follow the [build](README.md#build-and-run) and [test](README.md#test-and-edit) instructions. Verify application startup, saved projects and editor diagnostics after API or styling changes.
+- Keep Release executables and runtime assets in `build/`, development builds in `.generated/` and [example test](gui_testing/) output in `gui_testing/.artifacts/`.

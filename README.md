@@ -1,55 +1,36 @@
 # my_gui_example
 
-A four-workflow Qt 6.9+ / C++23 showcase for Windows and Linux. The application describes its interface with typed C++ calls; Qt and QML stay inside the reusable [my_gui_engine](https://github.com/xd7rsxr5mw-pixel/my_gui_engine) dependency. This example is independent of the Progressor application.
+A four-workflow C++23 showcase for [my_gui_engine 1.1.0](gui_engine/CHANGELOG.md). Start in [showcase.cpp](gui_src/showcase.cpp). `main` creates one `gui::ui::Workspace`, declares the four pages in display order and connects the Explorer. Each page has a short function with explicit rows, columns and controls.
 
-The two projects have separate Git histories. This repository owns the showcase, its backend, and its styling. `gui_engine/` is a Git submodule pinned to an exact engine commit; it contains no copy of the showcase. The initial repository setup is local only. Publishing is a separate step, with the engine published before the example that references it.
+| Workflow | Function | Try it |
+| --- | --- | --- |
+| 01 Controls & Calculations | `controlsPage` | Edit the numbers, press **Add numbers** and toggle the help text. |
+| 02 Lists & Composition | `listsPage` | Select several items with Ctrl or Shift, drag them into Selected Items and expand the grouped card. |
+| 03 Charts & Data | `chartsPage` | Compare two curves, start the live signal and calculate its mean square in the background. |
+| 04 Dialogs & Workspace | `workspacePage`, `projectDialog` | Change the project shared with 01, try Cancel, then highlight the editable area. |
 
-The local checkout is named `my_gui_example`.
+Press 1–4 to navigate. Activating the current workflow again restores its initial panel layout. Drag the gaps to resize panels and sidebars. The Explorer opens workflows and the project editor.
 
-## Obtain the complete checkout
+## Build and run
 
-Once the repositories have been published and your account has access to both:
+Use CMake 3.24+, Ninja, a C++23 compiler and Qt 6.9+ with QML, Quick and Quick Controls 2. A fresh checkout needs the [engine submodule](docs/GIT_INTEGRATION.md). CMake uses the checkout on disk.
 
-```sh
-git clone --recurse-submodules git@github.com:xd7rsxr5mw-pixel/my_gui_example.git
-cd my_gui_example
-```
+### Windows
 
-For an existing clone, run `git submodule update --init --recursive`. After pulling application changes, run the same command to restore the engine commit recorded by the application. Building never fetches or upgrades dependencies automatically.
-
-See [Git integration and release workflow](docs/GIT_INTEGRATION.md) for initial publication, engine updates, branching, rollback, and integration into other projects such as Tindeq UI.
-
-## Workspace map
-
-| Folder | What belongs here |
-| --- | --- |
-| `gui_engine/` | Submodule of the independent engine repository: reusable rendering, interaction, persistence, public API, and engine tests. |
-| `gui_src/showcase.cpp` | Application composition and callbacks. Add main windows, subwindows, controls, and Explorer entries here. |
-| `gui_src/styling/` | Colors, dimensions, fonts, and interaction timing in four JSON files. |
-| `backend/` | Ordinary C++ calculations, without Qt dependencies. |
-| `gui_testing/` | Example-specific backend checks and actual showcase startup tests. |
-| `gui_engine/gui_testing/` | Generic engine tests, neutral style fixtures, and a minimal consumer used only for integration testing. |
-| `.generated/` | CMake intermediates and development executables; ignored by Git. |
-| `build/windows/`, `build/linux/` | Release application and required runtime assets only; ignored by Git. |
-| `gui_testing/.artifacts/` | Test builds, reports, and temporary test data; ignored by Git. |
-
-Read [the engine guide](gui_engine/README.md), [list and Explorer recipes](gui_engine/LISTS.md), and the [public header](gui_engine/include/mygui/gui.hpp) for the complete vocabulary.
-
-## Build and run on Windows
-
-The supplied presets use the existing MSYS2 UCRT64 toolchain at `C:/msys64/ucrt64`: GCC, CMake, Ninja, Qt Quick, and Qt Quick Controls. No Bluetooth libraries are required.
+The presets use MSYS2 UCRT64 at `C:\msys64\ucrt64`. Install GCC, CMake, Ninja, Qt Base, Qt Declarative and Qt Tools from that toolchain. From the project root in PowerShell, run
 
 ```powershell
-C:\msys64\ucrt64\bin\cmake.exe --preset windows
-C:\msys64\ucrt64\bin\cmake.exe --build --preset windows
+$env:Path = "C:\msys64\ucrt64\bin;$env:Path"
+cmake --preset windows
+cmake --build --preset windows
 .\build\windows\my_gui_showcase.exe
 ```
 
-Release deployment copies the needed Qt libraries/plugins and JSON styling beside the executable. It includes third-party DLL dependencies, keeps only the Basic Controls implementation used by this engine, and removes duplicate Qt resource sources and development metadata. Keep that directory together. Development builds use `windows-dev`; their executable is `.generated/cmake/windows-debug/app/my_gui_showcase.exe`. Put `C:/msys64/ucrt64/bin` on `PATH` when running a development executable.
+Keep the entire `build/windows/` folder together. It contains the executable, Qt plugins, runtime DLLs and styling. For development, configure and build `windows-dev` and run `.generated/cmake/windows-debug/app/my_gui_showcase.exe` with UCRT64 on `Path`.
 
-## Build and run on Linux
+### Linux
 
-Use Qt 6.9 or newer, a C++23 compiler, CMake 3.24+, and Ninja. On Debian/Ubuntu, install `g++ cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml-workerscript`. Check your distribution's Qt version; older LTS repositories may require a newer Qt installation via `CMAKE_PREFIX_PATH`.
+With Qt available to CMake, run
 
 ```sh
 cmake --preset linux
@@ -57,76 +38,69 @@ cmake --build --preset linux
 ./build/linux/my_gui_showcase
 ```
 
-The Linux executable uses the installed Qt runtime. This project does not produce an AppImage or bundle system libraries. Development builds use `linux-dev` and run from `.generated/cmake/linux-debug/app/`.
+The Linux build uses the installed Qt runtime. Use `linux-dev` for Debug and run `.generated/cmake/linux-debug/app/my_gui_showcase`.
 
-## What the showcase demonstrates
+## Follow a button click
 
-1. **Controls & Calculations:** typed values, numeric validation, text and multiline inputs, dropdowns, checkbox, conditional content, highlight groups, and a callback into the plain C++ calculator.
-2. **Lists & Composition:** compact records with right descriptors, rich editable cards, repeated/collapsible groups, multiselection, search, context menus, copy/paste, drag reorder, and drag from catalogue to selected list.
-3. **Charts & Data:** two static series, a generated streaming signal, rolling time window, adaptive axes, and a cancellable background calculation. The generated signal is explicitly demo data.
-4. **Dialogs & Workspace:** modal composition, accept/cancel rollback, edit spotlight, persisted layout, and a three-row workflow.
-
-The shell includes a resizable/collapsible navigator and Explorer, workflow scrolling, collapsible/resizable subwindows, nested scrolling, status messages, Settings, and Exit. Workflow shortcuts use their number; activating the current workflow again restores its initial panel layout. Delayed hover marks resize gaps without permanent divider buttons.
-
-## Compose another project
-
-Add the engine repository as a submodule in the consuming project. Keep that project's `gui_src/`, styling, backend, and application tests in its own repository. The independent fixture in `gui_engine/gui_testing/consumer/` demonstrates the minimal CMake integration; it is a small engine test harness, not the four-workflow showcase.
-
-```sh
-git submodule add git@github.com:xd7rsxr5mw-pixel/my_gui_engine.git gui_engine
-git -C gui_engine switch --detach origin/main
-git add .gitmodules gui_engine
-git commit -m "Add MyGui engine dependency"
-```
-
-These commands require the engine's `main` branch on GitHub. The parent records the exact commit checked out from that branch.
+[showcase.cpp](gui_src/showcase.cpp) calls `showcase::bindings(app)` once. In `controlsPage`, the calculator uses the returned values and callback.
 
 ```cpp
-auto a = app.state("a", 2.0);
-auto b = app.state("b", 3.0);
-auto result = app.state("result", 0.0);
-auto workflowNavigator = app.workflowNavigator();
-auto mainWindow = workflowNavigator.mainWindow("calculator", "Calculator");
-auto subWindow = mainWindow.subWindow("inputs", "INPUTS");
-subWindow.numberInput("a", "First number", a);
-subWindow.numberInput("b", "Second number", b);
-subWindow.button("add", "Add", [=] { result.set(backend.add(a.get(), b.get())); });
-subWindow.readout("sum", "Sum", result);
+calculation.numberInput("First number", calculator.first);
+calculation.numberInput("Second number", calculator.second);
+auto add = calculation.button("Add numbers", calculator.add);
+add.opt.primary();
+calculation.readout("Result", calculator.sum);
 ```
 
-Application code needs `mygui/gui.hpp`, not QObject subclasses or QML. A GUI change shared by projects belongs in the engine; titles, content, callbacks, and visual tokens belong in the consuming project.
+[`bindCalculator`](gui_src/bindings/bindings.cpp) captures the value handles by value. It reads them when the user clicks, calls the [plain C++ calculator](backend/calculator.cpp) and writes the result back to the readout.
+
+```cpp
+auto add = [=] { sum.set(backend.add(first.get(), second.get())); };
+```
+
+On a fresh project the first click gives 5. The inputs persist across sessions. The result is temporary.
+
+## Declare a control
+
+Include [`<mygui/gui.hpp>`](gui_engine/include/mygui/gui.hpp). Each factory returns a concrete handle. Type `available.opt.` in the editor to see just the settings for this list.
+
+```cpp
+auto available = left.standardList("AVAILABLE ITEMS", lists.catalogue);
+available.opt.searchable();
+available.opt.multiSelect();
+available.opt.draggable();
+available.opt.rightDescriptor("Priority:", "priority", "", "Normal");
+available.opt.onAdd(lists.create);
+```
+
+- **`.opt`** configures the handle. Call each setting once. For example, `help.opt.visible(project.showDetails)` tracks the checkbox.
+- **`.bind`** supplies actions and values owned by a particular container. `navigator.button("Settings", navigator.bind.settings)` uses the built-in settings action.
+- **`.skills`** acts on an element at runtime. Explorer actions capture a page and call `page.skills.activate()`. The project editor uses `dialog.skills.open()` and `dialog.skills.close()`. The engine provides Cancel and restores the dialog's values and list.
+
+The two lists in 02 share the record kind `items`. A transfer copies the selected records with fresh IDs. Dragging a card outside asks for confirmation. **Remove selected** calls the model directly and removes the selection immediately.
+
+See the [engine guide](gui_engine/README.md) for service-backed panels and [list recipes](gui_engine/LISTS.md) for other list and Explorer configurations.
 
 ## Styling and saved data
 
-The four JSON files reload while the application runs. Debug watches `gui_src/styling`; Release watches `styling` beside its executable. Invalid JSON keeps the last valid style and reports the error in the status bar. Two spacing tokens and three stroke roles drive the shared layout; the larger spacing is derived from the smaller spacing and scrollbar width.
+Edit [the four JSON files](gui_src/styling/) for colors, layout, typography and interaction timing. Debug watches that folder. Release watches `styling/` beside the executable. Invalid edits leave the last valid theme active.
 
-Each application ID owns its settings. The showcase normally saves under `%APPDATA%/MyGui/my_gui.showcase` on Windows, or `$XDG_DATA_HOME/MyGui/my_gui.showcase` (usually `~/.local/share/MyGui/my_gui.showcase`) on Linux. Settings can relocate the complete tree to an empty directory. A small `settings-location.ini` pointer remains in the default location.
+The application ID remains `my_gui.showcase`. By default, `app.ini` lives in `%APPDATA%\MyGui\my_gui.showcase` on Windows or `$XDG_DATA_HOME/MyGui/my_gui.showcase` on Linux. Settings can move the data folder. The original location keeps a `settings-location.ini` pointer.
 
-Window/sidebar/panel layout saves automatically. Values and record models save only when `.persist()` is requested. Settings use an atomic `app.ini`; user records, layout, and values never go in the build directory. Cancel restores values/models bound into the dialog; application-defined external side effects remain the callback's responsibility.
+The window and panel layout saves automatically. Only values and models marked with `.persist()` are saved. Workflow routes and `.opt.persistenceKey(...)` keep layout entries stable across caption changes. When upgrading an older project, panel proportions or collapsed states may reset once. The existing project fields and grouped cards keep their storage keys.
 
-For isolated runs, use `--data-root <folder>`. `--no-persist` disables writing; `--styles <folder>` chooses another theme folder; `--quit-after <milliseconds>` supports automated startup checks.
+Use `--data-root <folder>` for isolated data, `--no-persist` to skip settings reads and writes, `--styles <folder>` to try another theme, and `--quit-after <milliseconds>` for startup checks.
 
-## Tests
+## Test and edit
 
-Install Qt Test and Qt Quick Test (`qml6-module-qttest` on Debian/Ubuntu). Add `xvfb xauth` if your environment needs a virtual display.
-
-```powershell
-C:\msys64\ucrt64\bin\cmake.exe --preset windows-tests
-C:\msys64\ucrt64\bin\cmake.exe --build --preset windows-tests
-$env:PATH = 'C:\msys64\ucrt64\bin;' + $env:PATH
-C:\msys64\ucrt64\bin\ctest.exe --preset windows
-```
+Install Qt Test and Qt Quick Test. Build the matching test preset once to generate test imports and compiler flags.
 
 ```sh
-cmake --preset linux-tests
-cmake --build --preset linux-tests
-ctest --preset linux
+cmake --preset windows-tests
+cmake --build --preset windows-tests
+ctest --preset windows --output-on-failure
 ```
 
-The test presets enable both the example checks and the engine's reusable suite. Engine tests check model identity/clipboard, persistence and relocation, modal rollback, asynchronous callbacks, numeric validation, selection, wheel handoff, drag/drop, resize/collapse, viewport sizing, and a minimal independent consumer. Example tests check its calculator and actual showcase startup. Tests use isolated data roots; generated test output stays under the owning repository's `gui_testing/.artifacts/`.
+On Linux substitute `linux-tests` and `linux`. The [example tests](gui_testing/) cover calculations, bindings, startup and saved projects. The [engine tests](gui_engine/gui_testing/) cover reusable behavior. Add `-R '^mygui\.example\.'` to CTest to run only the example checks.
 
-## Working on the shared engine
-
-Ordinary application work stays in this repository. For shared fixes, create a branch inside `gui_engine`, commit the engine change there, and update the parent project's engine pointer after testing. A detached engine HEAD after cloning is normal: it means the application is using its pinned dependency. Do not commit shared fixes on a detached HEAD; create a named branch first.
-
-Use `main` for integrated, tested changes and short-lived `feature/*` or `fix/*` branches for work. A dependency bump is an ordinary application commit that can be reviewed or reverted. Do not ignore `gui_engine/`; Git must track its commit pointer. The engine's own `.gitignore` handles its generated files.
+[clangd](.clangd) reads the application commands from `.generated/` and the test commands from `gui_testing/.artifacts/`. [VS Code](.vscode/settings.json) points qmlls at the Windows build directories. On Linux, adjust the qmlls executable and import paths for the Linux presets. With clangd on your path, check completions using `python -B gui_engine/gui_testing/check_completion.py gui_src/showcase.cpp`.

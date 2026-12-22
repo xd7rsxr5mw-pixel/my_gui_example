@@ -1,0 +1,8 @@
+# Both platform presets publish the app and test commands to separate folders.
+CompileFlags:
+  CompilationDatabase: .generated
+---
+If:
+  PathMatch: (gui_engine/)?gui_testing/.*
+CompileFlags:
+  CompilationDatabase: gui_testing/.artifacts
