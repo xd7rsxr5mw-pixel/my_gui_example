@@ -1,6 +1,8 @@
 {
     "cmake.useCMakePresets": "always",
     "cmake.configureOnOpen": true,
+    "cmake.parseBuildDiagnostics": true,
+    "cmake.buildEnvironment": { "MYGUI_LIVE_DIAGNOSTICS": "1" },
     "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
     "qt-qml.qmlls.customExePath": "C:/msys64/ucrt64/bin/qmlls.exe",
     "qt-qml.qmlls.customArgs": [

@@ -1,0 +1,26 @@
+#include <winver.h>
+
+#define SHOWCASE_VERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION SHOWCASE_VERSION
+ PRODUCTVERSION SHOWCASE_VERSION
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription", "My GUI Engine Showcase"
+            VALUE "FileVersion", "@PROJECT_VERSION@"
+            VALUE "OriginalFilename", "my_gui_showcase.exe"
+            VALUE "ProductName", "My GUI Showcase"
+            VALUE "ProductVersion", "@PROJECT_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

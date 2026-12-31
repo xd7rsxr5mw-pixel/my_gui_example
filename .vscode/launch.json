@@ -1,0 +1,21 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Showcase (Terminal)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/.generated/cmake/windows-debug/app/my_gui_showcase.exe",
+            "cwd": "${workspaceFolder}/.generated/cmake/windows-debug/app",
+            "preLaunchTask": "Showcase: build Debug",
+            "externalConsole": false,
+            "internalConsoleOptions": "neverOpen",
+            "MIMode": "gdb",
+            "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe",
+            "environment": [
+                { "name": "PATH", "value": "C:/msys64/ucrt64/bin;${env:PATH}" },
+                { "name": "QT_FORCE_STDERR_LOGGING", "value": "1" }
+            ]
+        }
+    ]
+}

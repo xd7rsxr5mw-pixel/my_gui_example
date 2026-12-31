@@ -23,12 +23,19 @@ git submodule status
 
 ## Adopt an engine update
 
-1. Read the [engine changelog](../gui_engine/CHANGELOG.md). Version 1.1.0 changes the C++ API. The example uses `gui::ui::Workspace`, per-handle `.opt`, `.bind` and `.skills`. The theme includes `button.graphicImplicitHeight` and `button.settingsCloseHeight`.
+1. Review the [engine changelog](../gui_engine/CHANGELOG.md) and [CMake helpers](../gui_engine/cmake/MyGuiApplication.cmake). The showcase uses both `my_gui_add_application` and `my_gui_register_bindings`.
 2. With a clean submodule, fetch and check out the intended revision. For example, `git -C gui_engine fetch origin` followed by `git -C gui_engine switch --detach origin/main` selects the fetched main branch tip.
 3. Build the app and run the [integration tests](../README.md#test-and-edit). Check the saved-project test before adopting changes to data keys or layout persistence.
 4. Review `git diff --submodule=log`. Record the tested `gui_engine` pointer together with any necessary example updates. Make sure that engine revision is available to other developers before sharing the parent change.
 
 To roll back, restore the previous application revision and its recorded submodule together. Keep local changes safe before switching revisions.
+
+## Prepare a showcase release
+
+1. Set the showcase version in the root [CMakeLists.txt](../CMakeLists.txt). This also sets the Windows file and product versions. Update the [showcase changelog](../CHANGELOG.md) and [README](../README.md) with the tested engine version.
+2. Run the [application and engine tests](../README.md#test-and-edit) and verify that the packaged application launches with isolated settings.
+3. Check `git submodule status` before publishing. A leading `+` means the checked-out engine differs from the recorded revision. Include the tested engine pointer in the showcase commit.
+4. Include the matching `gui_engine/` sources when distributing a standalone source ZIP. A Git archive of the parent alone omits submodule files.
 
 ## Try another checkout without changing the pin
 

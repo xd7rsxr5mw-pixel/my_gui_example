@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(MyGuiExample VERSION 1.0.0 LANGUAGES CXX)
+project(MyGuiExample VERSION 1.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,6 +20,15 @@ if(MYGUI_EXAMPLE_BUILD_TESTS OR MYGUI_ENGINE_BUILD_TESTS)
     enable_testing()
 endif()
 add_subdirectory("${MYGUI_ENGINE_SOURCE_DIR}" gui_engine)
+if(NOT COMMAND my_gui_register_bindings)
+    message(FATAL_ERROR "This showcase requires my_gui_engine 2.0.0 or newer. Check the gui_engine submodule revision or MYGUI_ENGINE_SOURCE_DIR.")
+endif()
+
+# Preserve existing settings even when the executable or window is renamed.
+set(showcase_application_id "my_gui.showcase")
+# Keep the layout paths from the original showcase when loading an existing app.ini.
+set(showcase_layout_aliases mainWindow.dialogs=workspace subWindow.help=listHelp
+    subWindow.curves=static subWindowRow.row=layoutRow item.project=current)
 if(MYGUI_EXAMPLE_BUILD_APP OR MYGUI_EXAMPLE_BUILD_TESTS)
     add_subdirectory(backend)
     add_subdirectory(gui_src)

@@ -1,0 +1,29 @@
+{
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+            "PATH": "C:/msys64/ucrt64/bin;${env:PATH}",
+            "MYGUI_LIVE_DIAGNOSTICS": "1",
+            "QT_FORCE_STDERR_LOGGING": "1"
+        }
+    },
+    "tasks": [
+        {
+            "label": "Showcase: build Debug",
+            "type": "process",
+            "command": "C:/msys64/ucrt64/bin/cmake.exe",
+            "args": ["--build", "--preset", "windows-dev"],
+            "problemMatcher": "$gcc",
+            "presentation": { "reveal": "silent" }
+        },
+        {
+            "label": "Showcase: run in Terminal",
+            "dependsOn": "Showcase: build Debug",
+            "type": "process",
+            "command": "${workspaceFolder}/.generated/cmake/windows-debug/app/my_gui_showcase.exe",
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+        }
+    ]
+}
