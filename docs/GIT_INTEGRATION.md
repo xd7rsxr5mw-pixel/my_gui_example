@@ -23,7 +23,7 @@ git submodule status
 
 ## Adopt an engine update
 
-1. Review the [engine changelog](../gui_engine/CHANGELOG.md) and [CMake helpers](../gui_engine/cmake/MyGuiApplication.cmake). The showcase uses `my_gui_add_application` and `my_gui_enable_fast_build`. The GUI requires Engine 3.x and C++26 reflection.
+1. Review the [engine changelog](../gui_engine/CHANGELOG.md) and [CMake helpers](../gui_engine/cmake/MyGuiApplication.cmake). The showcase uses `my_gui_add_application` and `my_gui_enable_fast_build`. The GUI requires C++26 reflection and engine 3.1.0 or later in the 3.x series.
 2. With a clean submodule, fetch and check out the intended revision. For example, `git -C gui_engine fetch origin` followed by `git -C gui_engine switch --detach origin/main` selects the fetched main branch tip.
 3. Build the app and run the [integration tests](../README.md#test-and-edit). Check the saved-project test before adopting changes to data keys or layout persistence.
 4. Review `git diff --submodule=log`. Record the tested `gui_engine` pointer together with any necessary example updates. Make sure that engine revision is available to other developers before sharing the parent change.

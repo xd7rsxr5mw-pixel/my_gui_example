@@ -96,11 +96,11 @@ private slots:
     QCOMPARE(charts.reference.size(), charts.comparison.size());
 
     int batches = 0, resets = 0;
-    auto unsubscribe = charts.samples.subscribe([&](std::span<const showcase::backend::Sample> batch) {
+    auto unsubscribe = charts.samples.subscribe([&](const std::vector<showcase::backend::Sample> &batch) {
       if (!batch.empty())
         ++batches;
     });
-    auto disconnectReset = charts.samples.onReset([&] { ++resets; });
+    auto disconnectReset = charts.cleared.subscribe([&] { ++resets; });
     QVERIFY(charts.start.enabled() && !charts.stop.enabled());
     charts.start();
     QTRY_VERIFY(batches > 0);
@@ -113,8 +113,10 @@ private slots:
     disconnectReset();
 
     QCOMPARE(charts.meanSquare.get(), 0.0);
-    charts.calculateMeanSquare();
-    QTRY_VERIFY_WITH_TIMEOUT(std::abs(charts.meanSquare.get() - 0.5) < 1e-8, 5000);
+    charts.meanSquare();
+    QVERIFY(!charts.meanSquare.enabled());
+    QTRY_VERIFY_WITH_TIMEOUT(charts.meanSquare.enabled(), 5000);
+    QVERIFY(std::abs(charts.meanSquare.get() - 0.5) < 1e-8);
   }
 };
 

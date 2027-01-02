@@ -30,19 +30,30 @@ void checkProject() {
     }
 
     auto *start = findItem(root, "text", "Start stream");
-    auto *trace = findItem(root, "objectName", "liveValueStroke");
-    if (!trace || !start || !QMetaObject::invokeMethod(start, "click")) {
-      qCritical() << "Missing live plot or Start stream button";
+    auto *stop = findItem(root, "text", "Stop stream");
+    auto *clear = findItem(root, "text", "Clear plot");
+    auto *plot = findItem(root, "title", "Live generated signal");
+    if (!plot || !start || !stop || !clear || !QMetaObject::invokeMethod(start, "click")) {
+      qCritical() << "Missing live plot or stream controls";
       return QCoreApplication::exit(1);
     }
-    auto *poll = new QTimer(trace);
-    QObject::connect(poll, &QTimer::timeout, trace, [trace] {
-      if (trace->property("sampleCount").toInt() >= 2)
-        QCoreApplication::quit();
+    auto *poll = new QTimer(plot);
+    QObject::connect(poll, &QTimer::timeout, plot, [plot, stop, clear, clearing = false]() mutable {
+      const auto count = plot->property("sampleCount").toInt();
+      const bool running = plot->property("active").toBool();
+      if (clearing) {
+        if (!running && count == 0)
+          QCoreApplication::quit();
+      } else if (running && count >= 2) {
+        clearing = true;
+        if (!QMetaObject::invokeMethod(stop, "click") || !QMetaObject::invokeMethod(clear, "click"))
+          QCoreApplication::exit(1);
+      }
     });
     poll->start(30);
-    QTimer::singleShot(5000, view, [] {
-      qCritical() << "The live plot received no usable samples";
+    QTimer::singleShot(5000, plot, [plot] {
+      qCritical() << "Live plot did not start, stop and clear. Active:" << plot->property("active")
+                  << "Samples:" << plot->property("sampleCount");
       QCoreApplication::exit(1);
     });
     return;

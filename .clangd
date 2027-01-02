@@ -14,3 +14,10 @@ If:
   PathMatch: (gui_engine/)?gui_testing/.*
 CompileFlags:
   CompilationDatabase: gui_testing/.artifacts
+---
+# The showcase does not link JsonCpp. Let the optional adapter find its
+# headers when clangd borrows a compile command from an unrelated source.
+If:
+  PathMatch: 'gui_engine/include/mygui/models/jsoncpp\.hpp'
+CompileFlags:
+  Add: [-idirafter, 'C:/msys64/ucrt64/include', -idirafter, /usr/include/jsoncpp]

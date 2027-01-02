@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.30)
-project(MyGuiExample VERSION 1.2.0 LANGUAGES CXX)
+project(MyGuiExample VERSION 1.2.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,8 +23,8 @@ if(MYGUI_EXAMPLE_BUILD_TESTS OR MYGUI_ENGINE_BUILD_TESTS)
 endif()
 add_subdirectory("${MYGUI_ENGINE_SOURCE_DIR}" gui_engine)
 get_directory_property(engine_version DIRECTORY "${MYGUI_ENGINE_SOURCE_DIR}" DEFINITION PROJECT_VERSION)
-if(engine_version VERSION_LESS "3.0.0" OR engine_version VERSION_GREATER_EQUAL "4.0.0")
-    message(FATAL_ERROR "This showcase needs my_gui_engine 3.x. Found ${engine_version}. Check gui_engine or MYGUI_ENGINE_SOURCE_DIR.")
+if(engine_version VERSION_LESS "3.1.0" OR engine_version VERSION_GREATER_EQUAL "4.0.0")
+    message(FATAL_ERROR "This showcase needs my_gui_engine 3.1.0 or later in the 3.x series. Found ${engine_version}. Check gui_engine or MYGUI_ENGINE_SOURCE_DIR.")
 endif()
 
 # Preserve existing settings even when the executable or window is renamed.

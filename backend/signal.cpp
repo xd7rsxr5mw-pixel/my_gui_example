@@ -57,9 +57,7 @@ void SignalGenerator::stop() {
 void SignalGenerator::clear() { cleared.notify(); }
 
 void SignalGenerator::tick(double seconds) const {
-  if (active) {
-    const auto point = sample(seconds);
-    samples.notify({&point, 1});
-  }
+  if (active)
+    samples.notify({sample(seconds)});
 }
 } // namespace showcase::backend

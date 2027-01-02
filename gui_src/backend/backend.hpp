@@ -3,7 +3,7 @@
 #include "calculator.hpp"
 #include "signal.hpp"
 #include <mygui/backend/backend.hpp>
-#include <mygui/models/stream.hpp>
+#include <mygui/models/plot_series.hpp>
 
 namespace showcase {
 // The same local fields are used by both lists and by saved cards.
@@ -34,16 +34,18 @@ struct Calculator final : gui::Backend {
       : sum(service, &backend::Calculator::add, saved.first, saved.second) {}
 
   backend::Calculator service;
-  Calculation<double> sum;
+  BackendOperation<double> sum;
 };
 
 struct Project final : gui::Backend {
   explicit Project(const SavedValues &saved);
 
   gui::Value<std::string> message;
-  Command updateMessage;
-  Command createItem;
+  BackendOperation<void> updateMessage;
+  BackendOperation<void> createItem;
 };
+
+gui::Point toPoint(const backend::Sample &sample);
 
 class Charts final : public gui::Backend {
   backend::SignalGenerator generator;
@@ -55,15 +57,13 @@ public:
 
   gui::PlotSeries reference;
   gui::PlotSeries comparison;
-  Reading<bool> running{generator, &backend::SignalGenerator::running, generator.changed};
-  Stream<backend::Sample> samples{running, generator.samples, generator.cleared};
-  gui::input::Stream live;
-  Command start{generator, &backend::SignalGenerator::start};
-  Command stop{generator, &backend::SignalGenerator::stop};
-  Command clear{generator, &backend::SignalGenerator::clear};
-
-  gui::Value<double> meanSquare;
-  Command calculateMeanSquare;
+  BackendReading<bool> running{generator, &backend::SignalGenerator::running, generator.changed};
+  BackendEvent<std::vector<backend::Sample>> samples{generator.samples};
+  BackendEvent<> cleared{generator.cleared};
+  BackendOperation<void> start{generator, &backend::SignalGenerator::start};
+  BackendOperation<void> stop{generator, &backend::SignalGenerator::stop};
+  BackendOperation<void> clear{generator, &backend::SignalGenerator::clear};
+  BackendOperation<double> meanSquare{backend::meanSquare, backend::defaultSampleCount};
 };
 
 struct Backend {

@@ -1,8 +1,8 @@
 # my_gui_example
 
-**[Showcase 1.2.0](CHANGELOG.md)** · Built with [my_gui_engine 3.0.0](gui_engine/CHANGELOG.md)
+**[Showcase 1.2.1](CHANGELOG.md)** · Built with [my_gui_engine 3.1.0](gui_engine/CHANGELOG.md#upgrading-from-30).
 
-Start in [showcase.cpp](gui_src/showcase.cpp). `main` sets the title and theme and calls `app.run(argc, argv, defineShowcase)`. The engine infers `showcase::Backend` from the second parameter of `defineShowcase`, creates it once and passes it to the screen.
+Start in [showcase.cpp](gui_src/showcase.cpp). `main` sets the title and theme and calls `app.run(argc, argv, defineShowcase)`. The engine infers `showcase::Backend` from the second parameter of `defineShowcase`, creates it once and passes it to the screen. See the [GUI source best practices](gui_src/BEST_PRACTICES.md) when adding controls or connecting services.
 
 | Where | Responsibility |
 | --- | --- |
@@ -25,7 +25,7 @@ Press 1–4 to navigate. Activating the current workflow again restores its init
 
 Use CMake 3.30+, Ninja, GCC 16.1+ with matching libstdc++ and Qt 6.9+ with QML, Quick and Quick Controls 2. CMake checks C++26 reflection support and enables it for the GUI. Building the application needs no Python generators.
 
-For a Git checkout, initialize the [engine submodule](docs/GIT_INTEGRATION.md). The showcase source ZIP includes the matching engine. For the Windows binary ZIP, extract the entire folder and run `my_gui_showcase.exe`.
+For a Git checkout, initialize the [engine submodule](docs/GIT_INTEGRATION.md). This version requires engine 3.1.0 or later in the 3.x series. To run the Windows release, open `my_gui_showcase.exe` and keep the runtime DLLs, Qt folders and `styling/` beside it.
 
 ### Windows
 
@@ -90,10 +90,20 @@ The first click reads the current numbers, calls the backend and publishes the s
 ### Add a backend operation
 
 1. Implement and test the operation in [backend](backend/). Keep this library independent of Qt and MyGui.
-2. In [gui_src/backend](gui_src/backend/), expose a service method as a `Command`, a value with change notifications as a `Reading<T>`, or a calculation with inputs as a `Calculation<T>`. Add new integrations to `Backend` as public members by value.
-3. Pass the handle to the control in [showcase.cpp](gui_src/showcase.cpp). Use `.set.onClick(...)` to invoke a command later or `.set.value(...)` to display a reading.
+2. In [gui_src/backend](gui_src/backend/backend.hpp), expose a function as `BackendOperation<void>` for an action or `BackendOperation<T>` for a result of type `T`. Add each integration to `Backend` as a public member by value.
+3. Pass the operation to `.set.onClick(...)` in [showcase.cpp](gui_src/showcase.cpp). For a result, pass the same handle to the readout's `.set.value(...)`.
 
-For a live example, follow `charts.start` from the button to [SignalGenerator](backend/signal.cpp). A timer supplies elapsed seconds. The [integration](gui_src/backend/backend.cpp) converts samples to plot points, and the rolling plot displays the time window set in [layout.json](gui_src/styling/layout.json). **Calculate in background** runs a separate cancellable computation.
+In workflow 03, the [integration](gui_src/backend/backend.cpp) calls `meanSquare.set.asynchronous()` so **Calculate in background** runs on a worker. The button is disabled while it runs. The readout shows the last successful result.
+
+The [signal generator](backend/signal.cpp) sends sample batches and clear notifications through `BackendEvent`. A `BackendReading<bool>` follows its running state. The [rolling plot](gui_engine/README.md#live-plots) connects each input separately.
+
+```cpp
+signal.set.data(charts.samples, showcase::toPoint);
+signal.set.running(charts.running);
+signal.set.resetOn(charts.cleared);
+```
+
+**Stop stream** freezes the trace. **Clear plot** removes its history. **Start stream** begins a fresh trace. See the [backend capability guide](gui_engine/README.md#choose-a-backend-capability) for other ways to connect a service.
 
 ## Declare a control
 

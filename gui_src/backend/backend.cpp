@@ -2,9 +2,10 @@
 #include "project.hpp"
 #include "sample_data.hpp"
 #include <chrono>
-#include <stop_token>
 
 namespace showcase {
+gui::Point toPoint(const backend::Sample &sample) { return {sample.x, sample.y}; }
+
 namespace {
 gui::Record record(const sample::Item &item) {
   gui::Record result;
@@ -17,13 +18,11 @@ gui::Record record(const sample::Item &item) {
   return result;
 }
 
-gui::Point point(const backend::Sample &sample) { return {sample.x, sample.y}; }
-
 std::vector<gui::Point> points(const std::vector<backend::Sample> &samples) {
   std::vector<gui::Point> result;
   result.reserve(samples.size());
   for (const auto &sample : samples)
-    result.push_back(point(sample));
+    result.push_back(toPoint(sample));
   return result;
 }
 } // namespace
@@ -54,12 +53,8 @@ Project::Project(const SavedValues &saved)
 Charts::Charts(gui::Application &app)
     : clock(app.timer(std::chrono::milliseconds(16), gui::call(generator, &backend::SignalGenerator::tick))),
       reference(app.plotSeries(points(backend::referenceCurve()))),
-      comparison(app.plotSeries(points(backend::comparisonCurve()))),
-      live(gui::stream(samples, point)),
-      meanSquare(app.value(0.0)),
-      calculateMeanSquare([&app, output = meanSquare] {
-        app.background([](std::stop_token stop) { return backend::meanSquare(stop); }, output);
-      }) {
+      comparison(app.plotSeries(points(backend::comparisonCurve()))) {
+  meanSquare.set.asynchronous();
   start.set.enabledWhen(generator, &backend::SignalGenerator::idle, generator.changed);
   stop.set.enabledWhen(running);
   generator.changed.subscribe([this] {

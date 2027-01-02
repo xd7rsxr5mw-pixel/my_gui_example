@@ -21,27 +21,44 @@ Use short functions to group declarations. Create each control on its parent wit
 | --- | --- |
 | Follow a widget property | `count.set.value(chosen.get.selectedCount());` |
 | Run a GUI command on click | `remove.set.onClick(chosen.act.remove());` |
-| Run a backend command on click | `start.set.onClick(charts.start);` |
-| Plot live samples | `signal.set.data(charts.live);` |
+| Run a backend operation on click | `start.set.onClick(charts.start);` |
 
 Pass `charts.start` to defer execution until the click. Calling `charts.start()` runs it immediately. For GUI commands, `.act.remove()` creates the command and `.execute()` runs it immediately.
 
-## Connect a backend operation
+## Connect a backend service
 
-1. Implement and test the operation in the independent backend.
-2. In [gui_src/backend](backend/backend.hpp), expose the service through a `gui::Backend` integration. Add the integration to `Backend` as a public member by value so reflection can discover it. Configure change events and availability in the [integration](backend/backend.cpp).
-3. Pass the handle directly to the control. For example, the calculator uses one `Calculation<double>` for both the button and the readout.
+Implement and test the service in the independent [backend](../backend/). Connect it in [gui_src/backend](backend/backend.hpp) through a `gui::Backend` integration. Add the integration to `showcase::Backend` as a public member by value so reflection can discover it. Configure handles in the [integration constructor](backend/backend.cpp) before registration.
+
+Choose a [capability](../gui_engine/README.md#choose-a-backend-capability) by what the control needs.
+
+| Intent | Handle |
+| --- | --- |
+| Call a function on demand | `BackendOperation<void>` for an action or `BackendOperation<T>` for a result |
+| Follow a value maintained by the service | `BackendReading<T>` |
+| Read and edit a service value | `BackendProperty<T>` |
+| Receive notifications or sample batches | `BackendEvent<Args...>`, or `BackendEvent<>` without a payload |
+
+Use the same operation for the button and its readout. Each click reads the current inputs, calls [Calculator::add](../backend/calculator.cpp) and publishes the result.
 
 ```cpp
 add.set.onClick(backend.calculator.sum);
 result.set.value(backend.calculator.sum);
 ```
 
-Each click reads the current inputs, calls [Calculator::add](../backend/calculator.cpp) and publishes the result. For a live reading, pass the handle itself. Call `.get()` for a one-time snapshot.
+For slow work, configure `meanSquare.set.asynchronous()` in the integration. Pass the handle to follow updates. Call `.get()` for a one-time snapshot.
+
+Give a [rolling plot](../gui_engine/README.md#live-plots) an event carrying a vector of samples. Keep sample conversion in the integration. Connect running state and reset events when the screen needs playback controls.
+
+```cpp
+signal.set.data(charts.samples, showcase::toPoint);
+signal.set.running(charts.running);
+signal.set.resetOn(charts.cleared);
+```
 
 ## Preserve saved projects
 
 - Declare persistent values and lists in `SavedValues`. Register the group once with `app.saved<SavedValues>()`. In `app.savedValue(2.0)`, the number is a fallback. The engine restores a saved value after setup and before rendering.
+- Use `app.savedList()` for local project lists. For [external catalogues and sequences](../gui_engine/README.md#updates-and-models), add a `gui::Models` group alongside the service integrations.
 - Use `name.set.value(saved.name);` for shared edits. Use `name.set.defaultValue(saved.name);` for an independent draft and `save.set.onClick(app.act.assign(saved.name, name.get.value()));` to accept it.
 - Use `gui::layout<T>(parent)` for persistent layouts. Keep parent relationships and member names stable. Map renamed members with `storedNames`. Navigate by handle and let the engine generate widget IDs.
 - Keep record IDs stable and share typed fields across views. Verify changes with [isolated project tests](../gui_testing/).

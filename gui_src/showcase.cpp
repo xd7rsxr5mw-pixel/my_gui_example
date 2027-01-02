@@ -193,7 +193,9 @@ void chartPanels(const layout::Charts &panels, const showcase::Charts &charts) {
 
   auto signal = stream.rollingPlot();
   signal.set.title("Live generated signal");
-  signal.set.data(charts.live);
+  signal.set.data(charts.samples, showcase::toPoint);
+  signal.set.running(charts.running);
+  signal.set.resetOn(charts.cleared);
   signal.set.minimumSpan(2);
   signal.set.xLabel("Time (s)");
   signal.set.yLabel("Amplitude");
@@ -226,7 +228,7 @@ void chartsPage(const ui::MainWindow &page, const showcase::Charts &charts) {
 
   auto calculate = actions.button();
   calculate.set.title("Calculate in background");
-  calculate.set.onClick(charts.calculateMeanSquare);
+  calculate.set.onClick(charts.meanSquare);
 }
 
 // 04 — The engine supplies Cancel and restores the dialog's values and list on cancellation.

@@ -2,6 +2,14 @@
 
 The showcase and [GUI engine](gui_engine/CHANGELOG.md) have independent versions.
 
+## 1.2.1 — 2027-01-02
+
+Built with **[my_gui_engine 3.1.0](gui_engine/CHANGELOG.md#upgrading-from-30)** (`769dfb4`).
+
+- The calculator and background mean square each use one `BackendOperation<double>` for the button and its readout. **Calculate in background** stays disabled while the worker runs.
+- The live plot connects sample batches, running state and resets separately. The saved-project test now starts, stops and clears the rendered plot.
+- Existing project values, lists and panel layouts keep their saved keys. No data migration is needed.
+
 ## 1.2.0 — 2027-01-02
 
 Built with **my_gui_engine 3.0.0** (`61d1538`).
