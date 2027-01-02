@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - platform: linux
-            os: ubuntu-24.04
+            os: ubuntu-26.04
             shell: bash
           - platform: windows
             os: windows-latest
@@ -43,7 +43,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++ cmake ninja-build python3 xvfb xauth libgl1-mesa-dri libegl1 libopengl0 libxcb-cursor0 libxkbcommon-x11-0
+          sudo apt-get install -y g++-16 cmake ninja-build python3 xvfb xauth libgl1-mesa-dri libegl1 libopengl0 libxcb-cursor0 libxkbcommon-x11-0
+          echo "CXX=g++-16" >> "$GITHUB_ENV"
 
       - name: Install minimum supported Qt series
         if: runner.os == 'Linux'

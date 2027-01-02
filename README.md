@@ -1,17 +1,16 @@
 # my_gui_example
 
-**[Showcase 1.1.0](CHANGELOG.md)** · Built with [my_gui_engine 2.0.0](gui_engine/CHANGELOG.md)
+**[Showcase 1.2.0](CHANGELOG.md)** · Built with [my_gui_engine 3.0.0](gui_engine/CHANGELOG.md)
 
-A four-workflow C++23 application built with [my_gui_engine](gui_engine/README.md). Start in [showcase.cpp](gui_src/showcase.cpp). Its `main` creates the application, shares one `const showcase::Bindings bind(app)` across the screens and starts the event loop.
+Start in [showcase.cpp](gui_src/showcase.cpp). `main` sets the title and theme and calls `app.run(argc, argv, defineShowcase)`. The engine infers `showcase::Backend` from the second parameter of `defineShowcase`, creates it once and passes it to the screen.
 
 | Where | Responsibility |
 | --- | --- |
-| [showcase.cpp](gui_src/showcase.cpp) | Declare the hierarchy, captions, layout and behavior of each screen. |
-| [Bindings](gui_src/bindings/bindings.hpp) | Expose live values and return [callbacks](gui_src/bindings/bindings.cpp) that connect the GUI to the backend. |
-| [backend](backend/) | Calculate results and supply sample data in ordinary C++. |
+| [showcase.cpp](gui_src/showcase.cpp) | Declare the four workflows, controls, dialogs and actions. |
+| [layout.hpp](gui_src/layout.hpp) | Group the persistent workflow, panel and Explorer handles by parent. |
+| [GUI integrations](gui_src/backend/backend.hpp) | Connect the calculator, project and charts to the screen. Declare shared saved values and lists. |
+| [backend](backend/) | Calculate results and generate samples in ordinary C++23. |
 | [gui_engine](gui_engine/README.md#api-map) | Render controls, manage interaction, run commands and store settings. |
-
-For development and review, follow the [GUI source practices](gui_src/BEST_PRACTICES.md) and [engine practices](gui_engine/BEST_PRACTICES.md).
 
 | Workflow | Function | Try it |
 | --- | --- | --- |
@@ -24,13 +23,13 @@ Press 1–4 to navigate. Activating the current workflow again restores its init
 
 ## Build and run
 
-Use CMake 3.24+, Ninja, Python 3.8+, a C++23 compiler and Qt 6.9+ with QML, Quick and Quick Controls 2. Python generates the bindings constructor and layout names at build time using only its standard library.
+Use CMake 3.30+, Ninja, GCC 16.1+ with matching libstdc++ and Qt 6.9+ with QML, Quick and Quick Controls 2. CMake checks C++26 reflection support and enables it for the GUI. Building the application needs no Python generators.
 
 For a Git checkout, initialize the [engine submodule](docs/GIT_INTEGRATION.md). The showcase source ZIP includes the matching engine. For the Windows binary ZIP, extract the entire folder and run `my_gui_showcase.exe`.
 
 ### Windows
 
-The presets use MSYS2 UCRT64 at `C:\msys64\ucrt64`. Install GCC, CMake, Ninja, Python 3.8+, Qt Base, Qt Declarative and Qt Tools from that toolchain. From the project root in PowerShell, run
+The presets use MSYS2 UCRT64 at `C:\msys64\ucrt64`. Install GCC 16.1 or later, CMake, Ninja, Qt Base, Qt Declarative and Qt Tools from that toolchain. From the project root in PowerShell, run
 
 ```powershell
 $env:Path = "C:\msys64\ucrt64\bin;$env:Path"
@@ -48,7 +47,7 @@ cmake --build --preset windows-dev
 .\.generated\cmake\windows-debug\app\my_gui_showcase.exe
 ```
 
-For live warnings in VS Code **Problems** install [MyGui Diagnostics](gui_engine/tools/vscode/README.md). **CMake: Build** checks saved declarations in Debug and Release. Look in **Output → CMake/Build** for build warnings. For interaction warnings, launch **Showcase (Terminal)** with F5 using `windows-dev`.
+For live warnings in VS Code **Problems**, install [MyGui Diagnostics 0.2.3 or later](gui_engine/tools/vscode/README.md). Older analyzers can flag valid rolling plots and input defaults. **CMake: Build** checks saved declarations in Debug and Release. Look in **Output → CMake/Build** for build warnings. For interaction warnings, launch **Showcase (Terminal)** with F5 using `windows-dev`.
 
 The first build precompiles the engine header. MinGW uses LLVM’s `ld.lld` if available and compatible. To use the default linker, add `-DMYGUI_EXAMPLE_USE_LLD=OFF` when configuring.
 
@@ -66,45 +65,35 @@ The Linux build uses the installed Qt runtime. Use `linux-dev` for Debug and run
 
 ## Follow a button click
 
-The two number inputs share `bind.first` and `bind.second` with the calculator. Calling `bind.add()` creates a callback. Clicking the button runs it.
+In workflow 01 the inputs share `saved.first` and `saved.second`. The [calculator integration](gui_src/backend/backend.hpp) connects them to [Calculator::add](backend/calculator.cpp). The same calculation handle provides the click action and the result.
 
 ```cpp
 auto first = calculation.numberInput();
 first.set.title("First number");
-first.set.value(bind.first);
+first.set.value(saved.first);
 
 auto second = calculation.numberInput();
 second.set.title("Second number");
-second.set.value(bind.second);
+second.set.value(saved.second);
 
 auto add = calculation.button();
 add.set.title("Add numbers");
-add.set.onClick(bind.add());
-add.set.primary();
+add.set.onClick(backend.calculator.sum);
 
 auto result = calculation.readout();
 result.set.title("Result");
-result.set.value(bind.sum);
-result.set.precision(6);
+result.set.value(backend.calculator.sum);
 ```
 
-[`Bindings::add()`](gui_src/bindings/bindings.cpp) captures the handles by value. Each click reads the latest numbers, calls the [plain C++ calculator](backend/calculator.cpp) and writes its result to the readout.
+The first click reads the current numbers, calls the backend and publishes the sum. Changing an input leaves the last result visible until the next click. Only the inputs are saved.
 
-```cpp
-gui::Action Bindings::add() const {
-  return [a = first, b = second, result = sum] { result.set(backend::add(a.get(), b.get())); };
-}
-```
+### Add a backend operation
 
-The defaults are 2 and 3. If you enter 222 in the first field and reopen the saved project, Add uses 222. The readout is temporary and changes only when you click Add.
+1. Implement and test the operation in [backend](backend/). Keep this library independent of Qt and MyGui.
+2. In [gui_src/backend](gui_src/backend/), expose a service method as a `Command`, a value with change notifications as a `Reading<T>`, or a calculation with inputs as a `Calculation<T>`. Add new integrations to `Backend` as public members by value.
+3. Pass the handle to the control in [showcase.cpp](gui_src/showcase.cpp). Use `.set.onClick(...)` to invoke a command later or `.set.value(...)` to display a reading.
 
-### Add a new operation
-
-1. Implement the calculation in [backend](backend/calculator.hpp) and test it independently.
-2. Add any shared data to `Bindings`. Return a `gui::Action` from a method. Capture handles by value and read their current contents inside the callback.
-3. Connect the button with `button.set.onClick(bind.operation())`. Check that creating the callback leaves state untouched and that a click after editing uses the new input.
-
-For examples of conditional availability and long operations, see `startStream()` and `calculateMeanSquare()` in [bindings.cpp](gui_src/bindings/bindings.cpp). The stream uses a timer. The worker calculates a separate sample signal and returns the result to the GUI thread.
+For a live example, follow `charts.start` from the button to [SignalGenerator](backend/signal.cpp). A timer supplies elapsed seconds. The [integration](gui_src/backend/backend.cpp) converts samples to plot points, and the rolling plot displays the time window set in [layout.json](gui_src/styling/layout.json). **Calculate in background** runs a separate cancellable computation.
 
 ## Declare a control
 
@@ -113,7 +102,7 @@ Create the control on its parent. The returned handle exposes the settings, live
 ```cpp
 auto available = left.standardList();
 available.set.title("AVAILABLE ITEMS");
-available.set.model(bind.catalogue);
+available.set.model(saved.catalogue);
 available.set.multiSelect();
 available.set.onEdit(editor);
 
@@ -130,12 +119,12 @@ reveal.set.onClick(available.act.revealSelection());
 In workflow 04, the **Horizontal Panels** checkbox enables an [event-driven condition](gui_engine/README.md#react-to-a-change). It starts unchecked on every launch. Checking it and then collapsing this panel exits the showcase.
 
 ```cpp
-app.set.onTrue(split.get.collapsed() && exitOnCollapse.get.value(), navigator.act.exit());
+app.set.onTrue(split.get.collapsed() && exitOnCollapse.get.value(), app.act.exit());
 ```
 
 Read the [engine guide](gui_engine/README.md#set-get-and-act) for live properties and [event rules](gui_engine/README.md#react-to-a-change). The [list guide](gui_engine/LISTS.md#editing-local-records) explains record identity, saving an edit and rolling back changes inside a parent dialog.
 
-New items start with Normal priority and a duration of 7. The two lists in 02 share the record kind `items`. `available.act.copyTo(chosen)` copies records with fresh IDs. The button stays disabled until a row is selected. The count readout follows `chosen.get.selectedCount()` automatically.
+New items start with Normal priority and a duration of 7. Both lists use the same [typed fields](gui_src/backend/backend.hpp) and record kind `items`. `available.act.copyTo(chosen)` copies records with fresh IDs. The button stays disabled until a row is selected. The count readout follows `chosen.get.selectedCount()` automatically.
 
 Right-click a catalogue item and choose **Remove** to request deletion. Confirming removes the originals and leaves existing copies intact. Dragging a card outside also asks for confirmation. **Remove selected** removes selected cards immediately.
 
@@ -145,19 +134,13 @@ Edit [the four JSON files](gui_src/styling/) for colors, layout, typography and 
 
 The [build configuration](CMakeLists.txt) keeps the application ID `my_gui.showcase` independent of `app.set.title(...)`. By default, `app.ini` lives in `%APPDATA%\MyGui\my_gui.showcase` on Windows or `$XDG_DATA_HOME/MyGui/my_gui.showcase` on Linux. Settings can move the data folder. The original location keeps a `settings-location.ini` pointer.
 
-Add a field directly to [Bindings](gui_src/bindings/bindings.hpp). The factory determines whether it survives a restart.
+Declare persistent fields in [SavedValues](gui_src/backend/backend.hpp). The backend group calls `app.saved<SavedValues>()` once. The engine reflects the member names into `Values/` and `Models/` in the INI file. For example, `first = app.savedValue(2.0)` uses 2 only when no value has been saved. Enter 222 and reopen the project to see 222 again.
 
-```cpp
-gui::Value<double> first = app.savedValue(2.0);
-gui::Value<double> sum = app.value(0.0);
-gui::ListModel chosen = app.savedList(chosenItems(), itemKind);
-```
-
-[CMake](gui_src/CMakeLists.txt) generates the constructor from the header. Keep `gui::Application &app;` first. The constructor registers saved fields after all members have initialized. The fields above save as `Values/first` and `Models/chosen`. The default for `first` is `2.0`. A saved number replaces it during startup. The sum is temporary. To rename a member without changing its INI key, use [SAVED_NAMES](gui_engine/README.md#saved-fields).
+Use `field.set.value(saved.name)` for a shared value or `field.set.defaultValue(saved.name)` for an independent draft. The latter requires an explicit save action. See [saved fields](gui_engine/README.md#saved-fields).
 
 Settings resets layout, preferences and project data independently. **Reset preferences** restores the help checkbox. **Reset saved data** asks for confirmation before replacing the project fields, calculator inputs and both lists with their defaults. If another instance has changed the file, the engine refuses to overwrite it. Reopen the project to load the latest version.
 
-The engine saves window sizes, panel positions and Explorer sections. Use stable local names such as `auto inputs = page.subWindow();`. See [layout identity](gui_engine/README.md#identity-and-test-lookups) for safe renaming.
+The engine saves window sizes, panel positions and Explorer sections. Keep the parents and member names in [layout.hpp](gui_src/layout.hpp) stable. The old panel name `static` is a C++ keyword, so `Charts::storedNames` maps `curves` to that saved name. See [layout identity](gui_engine/README.md#identity-and-test-lookups).
 
 Use `--data-root <folder>` for isolated data, `--no-persist` to skip settings reads and writes, `--styles <folder>` to try another theme, and `--quit-after <milliseconds>` for startup checks.
 
@@ -171,6 +154,6 @@ cmake --build --preset windows-tests
 ctest --preset windows --output-on-failure
 ```
 
-Add `-L quick` to CTest for the short suite. On Linux substitute `linux-tests` and `linux`. The [example tests](gui_testing/) cover calculations, bindings, startup and saved projects. The [engine tests](gui_engine/gui_testing/) cover reusable behavior. Add `-R '^mygui\.example\.'` to CTest to run only the example checks.
+Add `-L quick` to CTest for the short suite. On Linux substitute `linux-tests` and `linux`. The [example tests](gui_testing/) cover calculations, backend integrations, startup and saved projects. The [engine tests](gui_engine/gui_testing/) cover reusable behavior. Add `-R '^mygui\.example\.'` to CTest to run only the example checks.
 
 [clangd](.clangd) reads the application commands from `.generated/` and the test commands from `gui_testing/.artifacts/`. [VS Code](.vscode/settings.json) points qmlls at the Windows build directories. On Linux, adjust the qmlls executable and import paths for the Linux presets. With clangd on your path, check completions using `python -B gui_engine/gui_testing/check_completion.py gui_src/showcase.cpp`.

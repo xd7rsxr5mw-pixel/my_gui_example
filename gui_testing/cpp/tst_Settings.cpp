@@ -30,7 +30,10 @@ private slots:
       previous.setValue("Values/notes", "First line\nSecond line");
       previous.setValue("Values/first", 7.5);
       previous.setValue("Values/details", false);
-      previous.setValue("Models/chosen", QByteArray(R"([{"id":"prior","title":"Saved card","copies":4}])"));
+      previous.setValue("Models/chosen", QByteArray(R"([{
+        "id":"prior","title":"Saved card","copies":4,"descriptorValue":"High",
+        "fields":[{"id":"duration","kind":"number","value":17.5},{"id":"label","kind":"text","value":"Legacy"}]
+      }])"));
       previous.setValue("Layout/data", QByteArray(R"({
         "explorer/categoryRatios":[0.2,0.3,0.5],
         "panel/charts/@static/collapsed":true,
@@ -42,7 +45,7 @@ private slots:
 
     QProcess app;
     app.setProcessChannelMode(QProcess::ForwardedChannels);
-    app.start(MYGUI_SHOWCASE_EXECUTABLE, {"--data-root", root.path(), "--quit-after", "500"});
+    app.start(MYGUI_SHOWCASE_EXECUTABLE, {"--data-root", root.path(), "--verify-restored-project"});
     QVERIFY2(app.waitForFinished(15000), qPrintable(app.errorString()));
     QCOMPARE(app.exitStatus(), QProcess::NormalExit);
     QCOMPARE(app.exitCode(), 0);
@@ -62,6 +65,11 @@ private slots:
     QCOMPARE(chosen.at(0)["id"].toString(), "prior");
     QCOMPARE(chosen.at(0)["title"].toString(), "Saved card");
     QCOMPARE(chosen.at(0)["copies"].toInt(), 4);
+    QCOMPARE(chosen.at(0)["descriptorValue"].toString(), "High");
+    const auto fields = chosen.at(0)["fields"].toArray();
+    QCOMPARE(fields.size(), 2);
+    QCOMPARE(fields.at(0)["value"].toDouble(), 17.5);
+    QCOMPARE(fields.at(1)["value"].toString(), "Legacy");
     const auto catalogue = QJsonDocument::fromJson(saved.value("Models/catalogue").toByteArray()).array();
     QCOMPARE(catalogue.size(), 3);
     const auto layout = QJsonDocument::fromJson(saved.value("Layout/data").toByteArray()).object();

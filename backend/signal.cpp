@@ -38,4 +38,28 @@ double meanSquare(std::stop_token stop, int count) {
   }
   return sum / count;
 }
+
+void SignalGenerator::start() {
+  if (active)
+    return;
+  clear();
+  active = true;
+  changed.notify();
+}
+
+void SignalGenerator::stop() {
+  if (!active)
+    return;
+  active = false;
+  changed.notify();
+}
+
+void SignalGenerator::clear() { cleared.notify(); }
+
+void SignalGenerator::tick(double seconds) const {
+  if (active) {
+    const auto point = sample(seconds);
+    samples.notify({&point, 1});
+  }
+}
 } // namespace showcase::backend

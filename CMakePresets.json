@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "cmakeMinimumRequired": {"major": 3, "minor": 24, "patch": 0},
+  "cmakeMinimumRequired": {"major": 3, "minor": 30, "patch": 0},
   "configurePresets": [
     {"name": "windows", "generator": "Ninja", "binaryDir": "${sourceDir}/.generated/cmake/windows-release",
       "environment": {"PATH": "C:/msys64/ucrt64/bin;$penv{PATH}"},

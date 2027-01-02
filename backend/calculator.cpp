@@ -3,7 +3,7 @@
 #include <stdexcept>
 
 namespace showcase::backend {
-double add(double a, double b) {
+double Calculator::add(double a, double b) const {
   if (!std::isfinite(a) || !std::isfinite(b))
     throw std::invalid_argument("Enter two finite numbers.");
   const double sum = a + b;

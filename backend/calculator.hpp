@@ -1,5 +1,8 @@
 #pragma once
 
 namespace showcase::backend {
-double add(double a, double b);
+class Calculator {
+public:
+  double add(double a, double b) const;
+};
 } // namespace showcase::backend

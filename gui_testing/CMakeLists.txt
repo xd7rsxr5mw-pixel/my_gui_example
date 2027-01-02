@@ -5,19 +5,24 @@ qt_add_executable(mygui_example_backend_tests cpp/tst_Backend.cpp)
 target_link_libraries(mygui_example_backend_tests PRIVATE showcase_backend Qt6::Test)
 add_test(NAME mygui.example.backend COMMAND mygui_example_backend_tests)
 
-qt_add_executable(mygui_example_binding_tests cpp/tst_Bindings.cpp)
-target_link_libraries(mygui_example_binding_tests PRIVATE showcase_bindings Qt6::Test)
-add_test(NAME mygui.example.bindings COMMAND mygui_example_binding_tests -o -,txt)
-set_tests_properties(mygui.example.bindings PROPERTIES ENVIRONMENT "QT_FORCE_STDERR_LOGGING=1")
+qt_add_executable(mygui_example_integration_tests cpp/tst_Integration.cpp)
+target_link_libraries(mygui_example_integration_tests PRIVATE showcase_integration Qt6::Test)
+if(Qt6_VERSION VERSION_LESS 6.12 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # Qt Test's optional network printers use the superseded C++26 saturate_cast.
+    target_compile_options(mygui_example_integration_tests PRIVATE -UQT_NETWORK_LIB)
+endif()
+add_test(NAME mygui.example.integration COMMAND mygui_example_integration_tests -o -,txt)
+set_tests_properties(mygui.example.integration PROPERTIES ENVIRONMENT "QT_FORCE_STDERR_LOGGING=1")
 
-my_gui_add_application(mygui_example_startup SOURCES ../gui_src/showcase.cpp
-    LAYOUT_ALIASES ${showcase_layout_aliases}
-    STYLING "${PROJECT_SOURCE_DIR}/gui_src/styling" LIBRARIES showcase_bindings
+my_gui_add_application(mygui_example_startup SOURCES ../gui_src/showcase.cpp cpp/check_project.cpp
+    APPLICATION_ID "${showcase_application_id}"
+    STYLING "${PROJECT_SOURCE_DIR}/gui_src/styling" LIBRARIES showcase_integration
     OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/showcase")
 add_test(NAME mygui.example.startup COMMAND mygui_example_startup
     --no-persist --data-root "${CMAKE_CURRENT_BINARY_DIR}/showcase-data" --quit-after 1000)
 add_test(NAME mygui.example.declarations COMMAND mygui_example_startup --check-ui)
-set_tests_properties(mygui.example.declarations PROPERTIES FAIL_REGULAR_EXPRESSION "warning: MyGui:" LABELS quick)
+set_tests_properties(mygui.example.declarations PROPERTIES
+    FAIL_REGULAR_EXPRESSION "warning: MyGui:;MyGui warning:" LABELS quick)
 
 qt_add_executable(mygui_example_settings_tests cpp/tst_Settings.cpp)
 target_link_libraries(mygui_example_settings_tests PRIVATE Qt6::Test)

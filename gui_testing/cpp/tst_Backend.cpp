@@ -12,10 +12,11 @@ class BackendTest : public QObject {
   Q_OBJECT
 private slots:
   void additionRejectsInvalidNumbers() {
-    QCOMPARE(backend::add(2, 3), 5.0);
-    QCOMPARE(backend::add(-2.5, 0.5), -2.0);
-    QVERIFY_EXCEPTION_THROWN(backend::add(std::numeric_limits<double>::infinity(), 1), std::invalid_argument);
-    QVERIFY_EXCEPTION_THROWN(backend::add(std::numeric_limits<double>::max(), std::numeric_limits<double>::max()),
+    const backend::Calculator calculator;
+    QCOMPARE(calculator.add(2, 3), 5.0);
+    QCOMPARE(calculator.add(-2.5, 0.5), -2.0);
+    QVERIFY_EXCEPTION_THROWN(calculator.add(std::numeric_limits<double>::infinity(), 1), std::invalid_argument);
+    QVERIFY_EXCEPTION_THROWN(calculator.add(std::numeric_limits<double>::max(), std::numeric_limits<double>::max()),
                              std::overflow_error);
   }
 

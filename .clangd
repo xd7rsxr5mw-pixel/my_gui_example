@@ -1,13 +1,14 @@
 # Both platform presets publish the app and test commands to separate folders.
 CompileFlags:
   CompilationDatabase: .generated
+  Remove: [-freflection]
 ---
 # A command borrowed from showcase.cpp can force gui.hpp to include the
 # very engine header clangd is parsing. Keep the PCH on compilation units.
 If:
-  PathMatch: gui_engine/include/.*\.hpp
+  PathMatch: '.*\.(h|hpp)'
 CompileFlags:
-  Remove: [-include, -include-pch]
+  Remove: [-include, -include-pch, -Winvalid-pch]
 ---
 If:
   PathMatch: (gui_engine/)?gui_testing/.*

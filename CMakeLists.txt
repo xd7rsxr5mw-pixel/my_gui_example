@@ -1,9 +1,11 @@
-cmake_minimum_required(VERSION 3.24)
-project(MyGuiExample VERSION 1.1.0 LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.30)
+project(MyGuiExample VERSION 1.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+# The showcase uses headers. Keep GCC's module mapper flags out of clangd's database.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 option(MYGUI_EXAMPLE_BUILD_APP "Build the example application" ON)
 option(MYGUI_EXAMPLE_BUILD_TESTS "Build the example's backend and startup tests" OFF)
 option(MYGUI_ENGINE_BUILD_TESTS "Build the reusable engine's tests" OFF)
@@ -20,15 +22,13 @@ if(MYGUI_EXAMPLE_BUILD_TESTS OR MYGUI_ENGINE_BUILD_TESTS)
     enable_testing()
 endif()
 add_subdirectory("${MYGUI_ENGINE_SOURCE_DIR}" gui_engine)
-if(NOT COMMAND my_gui_register_bindings)
-    message(FATAL_ERROR "This showcase requires my_gui_engine 2.0.0 or newer. Check the gui_engine submodule revision or MYGUI_ENGINE_SOURCE_DIR.")
+get_directory_property(engine_version DIRECTORY "${MYGUI_ENGINE_SOURCE_DIR}" DEFINITION PROJECT_VERSION)
+if(engine_version VERSION_LESS "3.0.0" OR engine_version VERSION_GREATER_EQUAL "4.0.0")
+    message(FATAL_ERROR "This showcase needs my_gui_engine 3.x. Found ${engine_version}. Check gui_engine or MYGUI_ENGINE_SOURCE_DIR.")
 endif()
 
 # Preserve existing settings even when the executable or window is renamed.
 set(showcase_application_id "my_gui.showcase")
-# Keep the layout paths from the original showcase when loading an existing app.ini.
-set(showcase_layout_aliases mainWindow.dialogs=workspace subWindow.help=listHelp
-    subWindow.curves=static subWindowRow.row=layoutRow item.project=current)
 if(MYGUI_EXAMPLE_BUILD_APP OR MYGUI_EXAMPLE_BUILD_TESTS)
     add_subdirectory(backend)
     add_subdirectory(gui_src)
@@ -50,7 +50,7 @@ if(CMAKE_EXPORT_COMPILE_COMMANDS AND CMAKE_GENERATOR MATCHES "Ninja|Makefiles")
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${CMAKE_BINARY_DIR}/compile_commands.json" "${editor_dir}/compile_commands.json"
         VERBATIM)
-    if(TARGET showcase_bindings)
-        add_dependencies(showcase_bindings showcase_editor_commands)
+    if(TARGET showcase_integration)
+        add_dependencies(showcase_integration showcase_editor_commands)
     endif()
 endif()

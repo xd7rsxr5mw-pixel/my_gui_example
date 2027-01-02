@@ -1,35 +1,49 @@
 # GUI source best practices
 
-The screen declares **what to display**. Bindings connect it to application behavior. The backend owns the data and calculations. The engine provides reusable interactions.
+Start in [showcase.cpp](showcase.cpp). Launch with `return app.run(argc, argv, defineShowcase);`. The engine infers [Backend](backend/backend.hpp) from the second parameter of `defineShowcase`, creates it once and calls `defineShowcase(app, backend)`.
 
 ## Where code belongs
 
 | Location | Responsibility |
 | --- | --- |
-| [Screen declaration](showcase.cpp) | Workflows, dialogs, explicit layout, controls, captions, visual role choices and connections. |
-| [Bindings](bindings/) | Adapt backend data to GUI values, records and series. Expose application callbacks and availability conditions. |
-| [Styling](styling/) | Colors, dimensions, typography and interaction settings. |
-| [Backend](../backend/) | Calculations, business rules and sample data independent of GUI types. |
-| [Engine](../gui_engine/BEST_PRACTICES.md) | Common behavior such as editing, list transfer, navigation, validation and cancellation. |
+| [showcase.cpp](showcase.cpp) | Declare workflows, dialogs, controls, captions and their connections. |
+| [layout.hpp](layout.hpp) | Group persistent workflows, panels and Explorer items by parent. |
+| [gui_src/backend](backend/) | Connect services to typed GUI handles and declare shared saved values. |
+| [backend](../backend/) | Implement calculations, sample generation and business rules independently of Qt and MyGui. |
+| [styling](styling/) | Define colors, dimensions, typography and interaction timing. |
+| [Engine](../gui_engine/BEST_PRACTICES.md) | Render controls and share behavior such as navigation, list editing and cancellation. |
 
-## Writing a screen
+## Declare a screen
 
-- Use short functions solely to group declarations. Keep custom types, callback bodies, Qt code and business logic out of the screen file.
-- Declare each element separately. Configure it through `.set`, read properties through `.get` and use `.act` for GUI commands. Keep application callbacks and data on `bind`.
-- Connect commands directly. For example, `remove.set.onClick(list.act.remove())` enables the button when the list has a selection and removes those rows on click. Use `calculate.set.onClick(bind.add())` for a backend calculation.
-- Call `.execute()` only to run a command immediately, for example `field.act.focus().execute()` inside a callback.
-- Let the engine generate widget IDs. Keep workflow routes, layout keys, saved value keys and record IDs stable.
+Use short functions to group declarations. Create each control on its parent with no arguments. Give each handle and each `.set` call its own line. Keep callback bodies, Qt code and algorithms out of the screen.
 
-## Writing bindings
+| Intent | Example |
+| --- | --- |
+| Follow a widget property | `count.set.value(chosen.get.selectedCount());` |
+| Run a GUI command on click | `remove.set.onClick(chosen.act.remove());` |
+| Run a backend command on click | `start.set.onClick(charts.start);` |
+| Plot live samples | `signal.set.data(charts.live);` |
 
-- Initialize shared values and models once per application. Capture handles by value and read their current values when an action runs.
-- Translate application data and invoke backend operations. Keep rendering, style choices and reusable widget behavior out of bindings.
-- If the same interaction would help another app, check the engine API first. Add the missing reusable capability there.
+Pass `charts.start` to defer execution until the click. Calling `charts.start()` runs it immediately. For GUI commands, `.act.remove()` creates the command and `.execute()` runs it immediately.
 
-## Review a change
+## Connect a backend operation
 
-1. Can you understand the screen by reading the declarations alone?
-2. Can you follow an application action from its control through a binding to the backend?
-3. Do [application tests](../gui_testing/) cover the mapping and saved data with isolated settings, leaving generic behavior to engine tests?
+1. Implement and test the operation in the independent backend.
+2. In [gui_src/backend](backend/backend.hpp), expose the service through a `gui::Backend` integration. Add the integration to `Backend` as a public member by value so reflection can discover it. Configure change events and availability in the [integration](backend/backend.cpp).
+3. Pass the handle directly to the control. For example, the calculator uses one `Calculation<double>` for both the button and the readout.
+
+```cpp
+add.set.onClick(backend.calculator.sum);
+result.set.value(backend.calculator.sum);
+```
+
+Each click reads the current inputs, calls [Calculator::add](../backend/calculator.cpp) and publishes the result. For a live reading, pass the handle itself. Call `.get()` for a one-time snapshot.
+
+## Preserve saved projects
+
+- Declare persistent values and lists in `SavedValues`. Register the group once with `app.saved<SavedValues>()`. In `app.savedValue(2.0)`, the number is a fallback. The engine restores a saved value after setup and before rendering.
+- Use `name.set.value(saved.name);` for shared edits. Use `name.set.defaultValue(saved.name);` for an independent draft and `save.set.onClick(app.act.assign(saved.name, name.get.value()));` to accept it.
+- Use `gui::layout<T>(parent)` for persistent layouts. Keep parent relationships and member names stable. Map renamed members with `storedNames`. Navigate by handle and let the engine generate widget IDs.
+- Keep record IDs stable and share typed fields across views. Verify changes with [isolated project tests](../gui_testing/).
 
 Ask the user before changing or extending these practices.

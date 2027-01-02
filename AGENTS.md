@@ -1,6 +1,6 @@
 # my_gui_example development notes
 
-This four-workflow Windows and Linux showcase uses the [engine submodule](gui_engine/README.md). Use C++23, Qt 6.9+ and Python 3.8+ for the build helpers. Work in the example project. The sibling Tindeq UI project is a read-only reference.
+This four-workflow Windows and Linux showcase uses the [engine submodule](gui_engine/README.md). The GUI uses C++26 reflection, GCC 16.1+, Qt 6.9+ and CMake 3.30+. The independent backend uses C++23. Work in the example project. The sibling Tindeq UI project is a read-only reference.
 
 ## Required practices
 
@@ -11,7 +11,8 @@ Keep both guides stable. Never update or extend them automatically. If a practic
 ## Responsibilities
 
 - [showcase.cpp](gui_src/showcase.cpp) declares the workspace, workflows and dialogs. Group related declarations in short functions. Create each element on its parent with no arguments. Use `.set` for configuration, `.get` for live properties and `.act` for GUI commands. Reserve `.execute()` for immediate operations. See [condition rules](gui_engine/README.md#react-to-a-change) for actions triggered by changes.
-- Share one [Bindings](gui_src/bindings/bindings.hpp) instance as `bind`. Fields hold data and methods return callbacks. Capture handles by value and read their current values when an action runs. Keep calculations in the Qt-free [backend](backend/).
+- [Backend integrations](gui_src/backend/backend.hpp) connect the screen to the Qt-free [backend](backend/). The engine infers `Backend` from `defineShowcase` in `app.run(argc, argv, defineShowcase)`. Pass commands directly, for example `start.set.onClick(charts.start)`. Keep calculations in the independent backend.
+- [SavedValues](gui_src/backend/backend.hpp) and [layout groups](gui_src/layout.hpp) preserve project and panel identities through `app.saved<SavedValues>()` and `gui::layout<T>(parent)`. Preserve member names and parents, or map renamed members with `storedNames`.
 - [Styling](gui_src/styling/) supplies the four JSON files. Keep production QML, rendering, reusable behavior and generic tests inside the independent [engine](gui_engine/AGENTS.md).
 - Preserve the `my_gui.showcase` application ID, record identities and [saved keys](README.md#styling-and-saved-data). Let the engine generate control IDs. Use isolated data roots for automated runs.
 

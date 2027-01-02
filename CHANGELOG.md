@@ -2,6 +2,17 @@
 
 The showcase and [GUI engine](gui_engine/CHANGELOG.md) have independent versions.
 
+## 1.2.0 — 2027-01-02
+
+Built with **my_gui_engine 3.0.0** (`61d1538`).
+
+- Watch the generated signal in a rolling plot in **Charts & Data**. The time window follows the styling settings.
+- Reopen 1.1.0 projects with saved inputs, list entries and panel preferences intact.
+- Follow each control from [showcase.cpp](gui_src/showcase.cpp) to the typed [calculator, project and chart integrations](gui_src/backend/backend.hpp). One calculation handle connects the Add button and its readout.
+- Use C++26 reflection to register saved values and layouts. The build no longer runs Python registration scripts.
+
+Building from source requires CMake 3.30+, Qt 6.9+ and a compiler with C++26 reflection, such as GCC 16.1 with matching libstdc++. The independent backend remains C++23. Use MyGui Diagnostics 0.2.3 or later for live checks in VS Code.
+
 ## 1.1.0 — 2026-12-31
 
 Built with **my_gui_engine 2.0.0** (`43ec716`).

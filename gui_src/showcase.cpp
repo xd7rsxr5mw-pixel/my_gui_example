@@ -1,16 +1,20 @@
-#include "bindings/bindings.hpp"
+#include "backend/backend.hpp"
+#include "layout.hpp"
 #include <mygui/gui.hpp>
 #include <string>
 #include <vector>
 
 namespace {
 namespace ui = gui::ui;
+namespace layout = showcase::layout;
+namespace fields = showcase::fields;
+using showcase::Backend;
 
 const std::vector<std::string> modes{"Standard", "Detailed", "Compact"};
 
 // 01 — Share the same project fields with the editor in workflow 04.
-void inputsPanel(const ui::MainWindow &page, const showcase::Bindings &bind) {
-  auto inputs = page.subWindow();
+void inputsPanel(const ui::SubWindow &inputs, const Backend &backend) {
+  const auto &saved = backend.saved;
   inputs.set.title("INPUTS & ACTIONS");
 
   auto columns = inputs.columns();
@@ -18,16 +22,16 @@ void inputsPanel(const ui::MainWindow &page, const showcase::Bindings &bind) {
 
   auto name = form.textInput();
   name.set.title("Project name");
-  name.set.value(bind.name);
+  name.set.value(saved.name);
 
   auto mode = form.dropdown();
   mode.set.title("Mode");
   mode.set.choices(modes);
-  mode.set.value(bind.choice);
+  mode.set.value(saved.choice);
 
   auto details = form.checkbox();
   details.set.title("Show additional information");
-  details.set.value(bind.details);
+  details.set.value(saved.details);
 
   auto right = columns.column();
   auto calculation = right.highlightField();
@@ -35,48 +39,49 @@ void inputsPanel(const ui::MainWindow &page, const showcase::Bindings &bind) {
 
   auto first = calculation.numberInput();
   first.set.title("First number");
-  first.set.value(bind.first);
+  first.set.value(saved.first);
 
   auto second = calculation.numberInput();
   second.set.title("Second number");
-  second.set.value(bind.second);
+  second.set.value(saved.second);
 
   auto add = calculation.button();
   add.set.title("Add numbers");
-  add.set.onClick(bind.add());
+  add.set.onClick(backend.calculator.sum);
   add.set.primary();
 
   auto result = calculation.readout();
   result.set.title("Result");
-  result.set.value(bind.sum);
+  result.set.value(backend.calculator.sum);
   result.set.precision(6);
 }
 
-void feedbackPanel(const ui::MainWindow &page, const showcase::Bindings &bind) {
-  auto feedback = page.subWindow();
+void feedbackPanel(const ui::SubWindow &feedback, const Backend &backend) {
+  const auto &saved = backend.saved;
   feedback.set.title("VALUES & CONDITIONAL CONTENT");
 
   auto message = feedback.readout();
   message.set.title("Application message");
-  message.set.value(bind.message);
+  message.set.value(backend.project.message);
 
   auto help = feedback.text();
   help.set.value("Click Add numbers to calculate the sum. The two inputs are saved between sessions. "
                  "The result is temporary. Invalid input turns red and returns to its last valid value.");
-  help.set.visible(bind.details);
+  help.set.visible(saved.details);
 
   auto notes = feedback.textArea();
   notes.set.title("Project notes");
-  notes.set.value(bind.notes);
+  notes.set.value(saved.notes);
 
   auto update = feedback.button();
   update.set.title("Update message");
-  update.set.onClick(bind.updateMessage());
+  update.set.onClick(backend.project.updateMessage);
 }
 
-void controlsPage(const ui::MainWindow &page, const showcase::Bindings &bind) {
-  inputsPanel(page, bind);
-  feedbackPanel(page, bind);
+void controlsPage(const ui::MainWindow &page, const Backend &backend) {
+  const auto panels = gui::layout<layout::Controls>(page);
+  inputsPanel(panels.inputs, backend);
+  feedbackPanel(panels.feedback, backend);
 }
 
 // 02 — Both catalogue views and the selected cards use the same editor.
@@ -104,9 +109,8 @@ ui::RecordEditor itemDialog(const ui::Workspace &workspace) {
   return editor;
 }
 
-ui::SuperList cataloguePanel(const ui::MainWindow &page, const showcase::Bindings &bind,
-                             const ui::RecordEditor &editor) {
-  auto compose = page.subWindow();
+ui::SuperList cataloguePanel(const ui::SubWindow &compose, const Backend &backend, const ui::RecordEditor &editor) {
+  const auto &saved = backend.saved;
   compose.set.title("CATALOGUE & SELECTED ITEMS");
 
   auto columns = compose.columns();
@@ -114,23 +118,23 @@ ui::SuperList cataloguePanel(const ui::MainWindow &page, const showcase::Binding
 
   auto available = left.standardList();
   available.set.title("AVAILABLE ITEMS");
-  available.set.model(bind.catalogue);
+  available.set.model(saved.catalogue);
   available.set.searchable();
   available.set.multiSelect();
   available.set.draggable();
   available.set.deletable();
   available.set.confirmRemoval();
-  available.set.rightDescriptor({.label = "Priority:", .key = "descriptorValue", .suffix = "", .fallback = "Normal"});
-  available.set.onAdd(bind.createItem());
+  available.set.rightDescriptor(gui::descriptor("Priority:", fields::priority, {}, "Normal"));
+  available.set.onAdd(backend.project.createItem);
   available.set.onEdit(editor);
 
   auto right = columns.column();
 
   auto chosen = right.superList();
   chosen.set.title("SELECTED ITEMS");
-  chosen.set.model(bind.chosen);
-  chosen.set.rightDescriptor({.label = "Priority:", .key = "descriptorValue"});
-  chosen.set.fieldTitles({{"duration", "Duration"}, {"label", "Label"}});
+  chosen.set.model(saved.chosen);
+  chosen.set.rightDescriptor(gui::descriptor("Priority:", fields::priority));
+  chosen.set.fieldTitles({{fields::duration.name, "Duration"}, {fields::label.name, "Label"}});
   chosen.set.addable(false);
   chosen.set.deletable();
   chosen.set.confirmRemoval();
@@ -147,10 +151,11 @@ ui::SuperList cataloguePanel(const ui::MainWindow &page, const showcase::Binding
   return chosen;
 }
 
-void listsPage(const ui::MainWindow &page, const showcase::Bindings &bind, const ui::RecordEditor &editor) {
-  auto chosen = cataloguePanel(page, bind, editor);
+void listsPage(const ui::MainWindow &page, const Backend &backend, const ui::RecordEditor &editor) {
+  const auto panels = gui::layout<layout::Lists>(page);
+  auto chosen = cataloguePanel(panels.compose, backend, editor);
 
-  auto help = page.subWindow();
+  const auto &help = panels.listHelp;
   help.set.title("LIST INTERACTIONS");
   help.set.collapsed(false);
 
@@ -173,84 +178,86 @@ void listsPage(const ui::MainWindow &page, const showcase::Bindings &bind, const
   duplicate.set.onClick(chosen.act.duplicate());
 }
 
-// 03 — Static curves and a live stream share the same application bindings.
-void chartPanels(const ui::MainWindow &page, const showcase::Bindings &bind) {
-  auto curves = page.subWindow();
+// 03 — Compare static curves with batches from the live generator.
+void chartPanels(const layout::Charts &panels, const showcase::Charts &charts) {
+  const auto &curves = panels.curves;
   curves.set.title("STATIC DATA · TWO SERIES");
 
   auto plot = curves.plot();
   plot.set.title("Reference curves");
-  plot.set.model({{bind.reference, "textBright"}, {bind.comparison, "neonViolet"}});
+  plot.set.model({{charts.reference, "textBright"}, {charts.comparison, "neonViolet"}});
   plot.set.yLabel("Amplitude");
 
-  auto stream = page.subWindow();
+  const auto &stream = panels.stream;
   stream.set.title("STREAMING DATA");
 
-  auto signal = stream.plot();
+  auto signal = stream.rollingPlot();
   signal.set.title("Live generated signal");
-  signal.set.model({{bind.live, "textBright"}});
-  signal.set.rolling();
+  signal.set.data(charts.live);
+  signal.set.minimumSpan(2);
   signal.set.xLabel("Time (s)");
   signal.set.yLabel("Amplitude");
 }
 
-void chartsPage(const ui::MainWindow &page, const showcase::Bindings &bind) {
-  chartPanels(page, bind);
+void chartsPage(const ui::MainWindow &page, const showcase::Charts &charts) {
+  const auto panels = gui::layout<layout::Charts>(page);
+  chartPanels(panels, charts);
 
-  auto actions = page.subWindow();
+  const auto &actions = panels.actions;
   actions.set.title("DATA ACTIONS");
 
   auto buttons = actions.row();
 
   auto start = buttons.button();
   start.set.title("Start stream");
-  start.set.onClick(bind.startStream());
+  start.set.onClick(charts.start);
 
   auto stop = buttons.button();
   stop.set.title("Stop stream");
-  stop.set.onClick(bind.stopStream());
+  stop.set.onClick(charts.stop);
 
   auto clear = buttons.button();
   clear.set.title("Clear plot");
-  clear.set.onClick(bind.clearPlot());
+  clear.set.onClick(charts.clear);
 
   auto meanSquare = actions.readout();
   meanSquare.set.title("Backend mean square");
-  meanSquare.set.value(bind.meanSquare);
+  meanSquare.set.value(charts.meanSquare);
 
   auto calculate = actions.button();
   calculate.set.title("Calculate in background");
-  calculate.set.onClick(bind.calculateMeanSquare());
+  calculate.set.onClick(charts.calculateMeanSquare);
 }
 
 // 04 — The engine supplies Cancel and restores the dialog's values and list on cancellation.
-ui::OverlappingWindow projectDialog(const ui::Workspace &workspace, const showcase::Bindings &bind,
+ui::OverlappingWindow projectDialog(const ui::Workspace &workspace, const Backend &backend,
                                     const ui::RecordEditor &editor) {
+  const auto &saved = backend.saved;
   auto dialog = workspace.overlappingWindow();
   dialog.set.title("Edit project");
 
   auto name = dialog.textInput();
   name.set.title("Project name");
-  name.set.value(bind.name);
+  name.set.value(saved.name);
 
   auto notes = dialog.textArea();
   notes.set.title("Notes");
-  notes.set.value(bind.notes);
+  notes.set.value(saved.notes);
 
   auto mode = dialog.dropdown();
   mode.set.title("Mode");
   mode.set.choices(modes);
-  mode.set.value(bind.choice);
+  mode.set.value(saved.choice);
 
   auto items = dialog.standardList();
   items.set.title("ITEMS");
-  items.set.model(bind.catalogue);
+  items.set.model(saved.catalogue);
   items.set.retainSelection();
-  items.set.rightDescriptor({.label = "Priority:", .key = "descriptorValue"});
+  items.set.rightDescriptor(gui::descriptor("Priority:", fields::priority));
   items.set.deletable();
   items.set.confirmRemoval();
   items.set.draggable(false);
-  items.set.onAdd(bind.createItem());
+  items.set.onAdd(backend.project.createItem);
   items.set.onEdit(editor);
 
   auto save = dialog.button();
@@ -260,8 +267,7 @@ ui::OverlappingWindow projectDialog(const ui::Workspace &workspace, const showca
   return dialog;
 }
 
-void dialogsPanel(const ui::MainWindow &page, const ui::OverlappingWindow &dialog) {
-  auto dialogs = page.subWindow();
+void dialogsPanel(const ui::SubWindow &dialogs, const ui::OverlappingWindow &dialog) {
   dialogs.set.title("OVERLAPPING WINDOWS");
 
   auto intro = dialogs.text();
@@ -273,8 +279,7 @@ void dialogsPanel(const ui::MainWindow &page, const ui::OverlappingWindow &dialo
   open.set.onClick(dialog.act.open());
 }
 
-void spotlightPanel(const ui::MainWindow &page, gui::Application &app, const showcase::Bindings &bind) {
-  auto edit = page.subWindow();
+void spotlightPanel(const ui::SubWindow &edit, gui::Application &app, const showcase::SavedValues &saved) {
   edit.set.title("EDIT SPOTLIGHT");
 
   auto fields = edit.highlightField();
@@ -282,12 +287,12 @@ void spotlightPanel(const ui::MainWindow &page, gui::Application &app, const sho
 
   auto name = fields.textInput();
   name.set.title("Name");
-  name.set.value(bind.name);
+  name.set.value(saved.name);
 
   auto mode = fields.dropdown();
   mode.set.title("Mode");
   mode.set.choices(modes);
-  mode.set.value(bind.choice);
+  mode.set.value(saved.choice);
 
   auto save = edit.button();
   save.set.title("Save settings");
@@ -298,14 +303,13 @@ void spotlightPanel(const ui::MainWindow &page, gui::Application &app, const sho
   highlight.set.onClick(app.act.spotlight({fields, save}));
 }
 
-void workspacePage(const ui::MainWindow &page, gui::Application &app, const showcase::Bindings &bind,
-                   const ui::OverlappingWindow &dialog, const ui::WorkflowNavigator &navigator) {
-  dialogsPanel(page, dialog);
-  spotlightPanel(page, app, bind);
+void workspacePage(const ui::MainWindow &page, gui::Application &app, const showcase::SavedValues &saved,
+                   const ui::OverlappingWindow &dialog) {
+  const auto panels = gui::layout<layout::Workspace>(page);
+  dialogsPanel(panels.dialogs, dialog);
+  spotlightPanel(panels.edit, app, saved);
 
-  auto row = page.subWindowRow();
-
-  auto layout = row.subWindow();
+  const auto &layout = panels.layout;
   layout.set.title("LAYOUT & PERSISTENCE");
 
   auto layoutTips = layout.text();
@@ -316,7 +320,7 @@ void workspacePage(const ui::MainWindow &page, gui::Application &app, const show
   saveNow.set.title("Save now");
   saveNow.set.onClick(app.act.saveSettings());
 
-  auto split = row.subWindow();
+  const auto &split = panels.split;
   split.set.title("HORIZONTAL PANELS");
 
   auto splitTips = split.text();
@@ -325,69 +329,54 @@ void workspacePage(const ui::MainWindow &page, gui::Application &app, const show
 
   auto exitOnCollapse = split.checkbox();
   exitOnCollapse.set.title("Exit when this panel collapses");
-  exitOnCollapse.set.value(app.value(false));
-  app.set.onTrue(split.get.collapsed() && exitOnCollapse.get.value(), navigator.act.exit());
+  exitOnCollapse.set.defaultValue(false);
+  app.set.onTrue(split.get.collapsed() && exitOnCollapse.get.value(), app.act.exit());
 }
 
-void explorerItems(const ui::Explorer &explorer, const ui::OverlappingWindow &dialog, const ui::MainWindow &controls,
-                   const ui::MainWindow &lists, const ui::MainWindow &charts, const ui::MainWindow &workspace) {
-  auto projects = explorer.category();
-  projects.set.title("Projects");
+void explorerItems(const ui::Explorer &explorer, const ui::OverlappingWindow &dialog, const layout::Workflows &pages) {
+  const auto tree = gui::layout<layout::Explorer>(explorer);
+  tree.projects.set.title("Projects");
 
-  auto project = projects.item();
-  project.set.title("Current project");
+  tree.current.set.title("Current project");
 
-  auto openControls = project.action();
+  auto openControls = tree.current.action();
   openControls.set.title("Open controls");
-  openControls.set.onClick(controls.act.activate());
+  openControls.set.onClick(pages.controls.act.activate());
 
-  auto editProject = project.action();
+  auto editProject = tree.current.action();
   editProject.set.title("Edit project");
   editProject.set.onClick(dialog.act.open());
 
-  auto example = projects.item();
-  example.set.title("Example project");
+  tree.example.set.title("Example project");
 
-  auto viewWorkspace = example.action();
+  auto viewWorkspace = tree.example.action();
   viewWorkspace.set.title("View workspace");
-  viewWorkspace.set.onClick(workspace.act.activate());
+  viewWorkspace.set.onClick(pages.workspace.act.activate());
 
-  auto datasets = explorer.category();
-  datasets.set.title("Datasets");
+  tree.datasets.set.title("Datasets");
 
-  auto curves = datasets.item();
-  curves.set.title("Reference curves");
+  tree.curves.set.title("Reference curves");
 
-  auto viewCharts = curves.action();
+  auto viewCharts = tree.curves.action();
   viewCharts.set.title("View charts");
-  viewCharts.set.onClick(charts.act.activate());
+  viewCharts.set.onClick(pages.charts.act.activate());
 
-  auto stream = datasets.item();
-  stream.set.title("Generated signal");
+  tree.stream.set.title("Generated signal");
 
-  auto openStream = stream.action();
+  auto openStream = tree.stream.action();
   openStream.set.title("Open streaming view");
-  openStream.set.onClick(charts.act.activate());
+  openStream.set.onClick(pages.charts.act.activate());
 
-  auto items = explorer.category();
-  items.set.title("Items");
+  tree.items.set.title("Items");
 
-  auto catalogue = items.item();
-  catalogue.set.title("Item catalogue");
+  tree.catalogue.set.title("Item catalogue");
 
-  auto openLists = catalogue.action();
+  auto openLists = tree.catalogue.action();
   openLists.set.title("Open lists");
-  openLists.set.onClick(lists.act.activate());
+  openLists.set.onClick(pages.lists.act.activate());
 }
-} // namespace
 
-int main(int argc, char **argv) {
-  gui::Application app;
-  app.set.title("My GUI · Engine Showcase");
-  app.set.styling(MYGUI_STYLE_DIRECTORY);
-
-  const showcase::Bindings bind(app);
-
+void defineShowcase(gui::Application &app, Backend &backend) {
   ui::Workspace workspace(app);
   auto navigator = workspace.workflowNavigator();
   navigator.set.title("Workflow Navigator");
@@ -401,27 +390,28 @@ int main(int argc, char **argv) {
 
   auto exitButton = navigator.button();
   exitButton.set.title("Exit");
-  exitButton.set.onClick(navigator.act.exit());
+  exitButton.set.onClick(app.act.exit());
 
-  auto controls = navigator.mainWindow();
-  controls.set.title("Controls & Calculations");
-
-  auto lists = navigator.mainWindow();
-  lists.set.title("Lists & Composition");
-
-  auto charts = navigator.mainWindow();
-  charts.set.title("Charts & Data");
-
-  auto dialogs = navigator.mainWindow();
-  dialogs.set.title("Dialogs & Workspace");
+  const auto pages = gui::layout<layout::Workflows>(navigator);
+  pages.controls.set.title("Controls & Calculations");
+  pages.lists.set.title("Lists & Composition");
+  pages.charts.set.title("Charts & Data");
+  pages.workspace.set.title("Dialogs & Workspace");
 
   auto editor = itemDialog(workspace);
-  auto dialog = projectDialog(workspace, bind, editor);
-  controlsPage(controls, bind);
-  listsPage(lists, bind, editor);
-  chartsPage(charts, bind);
-  workspacePage(dialogs, app, bind, dialog, navigator);
-  explorerItems(explorer, dialog, controls, lists, charts, dialogs);
+  auto dialog = projectDialog(workspace, backend, editor);
+  controlsPage(pages.controls, backend);
+  listsPage(pages.lists, backend, editor);
+  chartsPage(pages.charts, backend.charts);
+  workspacePage(pages.workspace, app, backend.saved, dialog);
+  explorerItems(explorer, dialog, pages);
   app.set.status("Welcome · four workflows, one reusable engine");
-  return app.run(argc, argv);
+}
+} // namespace
+
+int main(int argc, char **argv) {
+  gui::Application app;
+  app.set.title("My GUI · Engine Showcase");
+  app.set.styling(MYGUI_STYLE_DIRECTORY);
+  return app.run(argc, argv, defineShowcase);
 }

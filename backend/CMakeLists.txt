@@ -1,5 +1,6 @@
 add_library(showcase_backend STATIC
     calculator.cpp calculator.hpp
+    event.hpp
     project.cpp project.hpp
     sample_data.hpp
     signal.cpp signal.hpp)
